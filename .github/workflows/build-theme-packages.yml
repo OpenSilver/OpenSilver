@@ -33,6 +33,9 @@ jobs:
   OpenSilverThemesBuild:
     if: github.repository_owner == 'OpenSilver'
     runs-on: windows-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: microsoft/setup-msbuild@v1.1
       - name: Inject slug/short variables
@@ -78,7 +81,14 @@ jobs:
         run: |
            dotnet nuget push "build\output\OpenSilver\*.nupkg" -k ${{ secrets.MYGET_RC_TOKEN }} -s ${{ secrets.MYGET_RC_FEED }}
 
+      - name: NuGet login
+        if: ${{ inputs['publish-nuget-org'] }}
+        uses: NuGet/login@v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Upload packages to NuGet.org
         if: ${{ inputs['publish-nuget-org'] }}
         run: |
-           dotnet nuget push "build\output\OpenSilver\*.nupkg" -k ${{ secrets.NUGET_ORG_API_KEY }} -s https://api.nuget.org/v3/index.json
+           dotnet nuget push "build\output\OpenSilver\*.nupkg" -k ${{ steps.login.outputs.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json
