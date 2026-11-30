@@ -13,6 +13,7 @@
 
 using OpenSilver.Internal;
 using System;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -25,13 +26,14 @@ namespace OpenSilver;
 /// </summary>
 public static class OpenSilverCompatibilityPreferences
 {
-    private static readonly object _lock = new();
+    private static readonly Lock _lock = new();
     private static bool _isSealed;
 
     private static bool _handleDispatcherExceptions = true;
     private static bool _handleDispatcherTimerExceptions = true;
     private static bool _handleJavaScriptCallbackExceptions = true;
     private static bool _validateAnimationOriginValue = true;
+    private static bool _bringIntoViewOnKeyboardFocus = true;
 
     /// <summary>
     /// Gets or sets a value that indicates whether the errors fired by <see cref="Dispatcher"/> should be handled by
@@ -135,6 +137,31 @@ public static class OpenSilverCompatibilityPreferences
     }
 
     internal static bool ValidateOriginValue(bool validate) => _validateAnimationOriginValue && validate;
+
+    /// <summary>
+    /// Gets or sets a value that indicates whether a <see cref="FrameworkElement"/> should automatically call
+    /// <see cref="FrameworkElement.BringIntoView()"/> when it receives keyboard focus.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup.
+    /// </exception>
+    public static bool BringIntoViewOnKeyboardFocus
+    {
+        get => _bringIntoViewOnKeyboardFocus;
+        set
+        {
+            lock (_lock)
+            {
+                if (_isSealed)
+                {
+                    throw new InvalidOperationException(
+                        string.Format(Strings.CompatibilityPreferencesSealed, nameof(BringIntoViewOnKeyboardFocus), nameof(OpenSilverCompatibilityPreferences)));
+                }
+
+                _bringIntoViewOnKeyboardFocus = value;
+            }
+        }
+    }
 
     internal static void Seal()
     {

@@ -1516,7 +1516,7 @@ namespace System.Windows
         /// <inheritdoc />
         protected override void OnGotFocus(RoutedEventArgs e)
         {
-            if (IsKeyboardFocused)
+            if (OpenSilverCompatibilityPreferences.BringIntoViewOnKeyboardFocus && IsKeyboardFocused)
             {
                 BringIntoView();
             }
