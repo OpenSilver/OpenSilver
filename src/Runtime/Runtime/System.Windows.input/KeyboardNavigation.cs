@@ -12,6 +12,7 @@
 \*====================================================================================*/
 
 using CSHTML5.Internal;
+using OpenSilver;
 using OpenSilver.Internal;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -1158,36 +1159,28 @@ public sealed class KeyboardNavigation
         return validActiveElement;
     }
 
-    internal bool Navigate(DependencyObject sourceElement, Key key, ModifierKeys modifiers, bool fromProcessInput = false)
+    private bool Navigate(DependencyObject sourceElement, Key key, ModifierKeys modifiers, bool fromProcessInput = false)
     {
-        bool success = false;
-
-        switch (key)
+        if (key == Key.Tab)
         {
-            case Key.Tab:
-                success = Navigate(sourceElement,
-                    new TraversalRequest(((modifiers & ModifierKeys.Shift) == ModifierKeys.Shift) ?
-                    FocusNavigationDirection.Previous : FocusNavigationDirection.Next), modifiers, fromProcessInput);
-                break;
-
-            case Key.Right:
-                success = Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Right), modifiers);
-                break;
-
-            case Key.Left:
-                success = Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Left), modifiers);
-                break;
-
-            case Key.Up:
-                success = Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Up), modifiers);
-                break;
-
-            case Key.Down:
-                success = Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Down), modifiers);
-                break;
+            return Navigate(sourceElement,
+                new TraversalRequest(((modifiers & ModifierKeys.Shift) == ModifierKeys.Shift) ?
+                FocusNavigationDirection.Previous : FocusNavigationDirection.Next), modifiers, fromProcessInput);
         }
 
-        return success;
+        if (OpenSilverCompatibilityPreferences.MoveFocusWithArrowKeys)
+        {
+            return key switch
+            {
+                Key.Right => Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Right), modifiers),
+                Key.Left => Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Left), modifiers),
+                Key.Up => Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Up), modifiers),
+                Key.Down => Navigate(sourceElement, new TraversalRequest(FocusNavigationDirection.Down), modifiers),
+                _ => false,
+            };
+        }
+
+        return false;
     }
 
     // Filter the visual tree and return true if visual is a visible UIElement

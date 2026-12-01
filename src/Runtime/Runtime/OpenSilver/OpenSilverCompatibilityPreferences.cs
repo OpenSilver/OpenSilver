@@ -34,10 +34,11 @@ public static class OpenSilverCompatibilityPreferences
     private static bool _handleJavaScriptCallbackExceptions = true;
     private static bool _validateAnimationOriginValue = true;
     private static bool _bringIntoViewOnKeyboardFocus = true;
+    private static bool _moveFocusWithArrowKeys = true;
 
     /// <summary>
     /// Gets or sets a value that indicates whether the errors fired by <see cref="Dispatcher"/> should be handled by
-    /// <see cref="Application.UnhandledException"/>.
+    /// <see cref="Application.UnhandledException"/>. The default value is <see langword="true"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup.
@@ -62,7 +63,7 @@ public static class OpenSilverCompatibilityPreferences
 
     /// <summary>
     /// Gets or sets a value that indicates whether the errors fired by <see cref="DispatcherTimer.Tick"/> should be handled
-    /// by <see cref="Application.UnhandledException"/>.
+    /// by <see cref="Application.UnhandledException"/>. The default value is <see langword="true"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup.
@@ -87,7 +88,7 @@ public static class OpenSilverCompatibilityPreferences
 
     /// <summary>
     /// Gets or sets a value that indicates whether the errors fired during JavaScript callbacks should be handled by 
-    /// <see cref="Application.UnhandledException"/>.
+    /// <see cref="Application.UnhandledException"/>. The default value is <see langword="true"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup.
@@ -113,7 +114,7 @@ public static class OpenSilverCompatibilityPreferences
     /// <summary>
     /// Gets or sets a value that indicates whether From/To/By animations (such as <see cref="DoubleAnimation"/>,
     /// <see cref="ColorAnimation"/>, <see cref="PointAnimation"/>, etc.) should validate the origin value of the
-    /// animated property before using it.
+    /// animated property before using it. The default value is <see langword="true"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup. 
@@ -140,7 +141,8 @@ public static class OpenSilverCompatibilityPreferences
 
     /// <summary>
     /// Gets or sets a value that indicates whether a <see cref="FrameworkElement"/> should automatically call
-    /// <see cref="FrameworkElement.BringIntoView()"/> when it receives keyboard focus.
+    /// <see cref="FrameworkElement.BringIntoView()"/> when it receives keyboard focus. The default value is 
+    /// <see langword="true"/>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
     /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup.
@@ -159,6 +161,31 @@ public static class OpenSilverCompatibilityPreferences
                 }
 
                 _bringIntoViewOnKeyboardFocus = value;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets a value that indicates whether pressing an arrow key that is not handled by any element moves 
+    /// keyboard focus to the nearest focusable element in that direction. The default value is <see langword="true"/>.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// Cannot set a <see cref="OpenSilverCompatibilityPreferences"/> property after the <see cref="Application"/> startup.
+    /// </exception>
+    public static bool MoveFocusWithArrowKeys
+    {
+        get => _moveFocusWithArrowKeys;
+        set
+        {
+            lock (_lock)
+            {
+                if (_isSealed)
+                {
+                    throw new InvalidOperationException(
+                        string.Format(Strings.CompatibilityPreferencesSealed, nameof(MoveFocusWithArrowKeys), nameof(OpenSilverCompatibilityPreferences)));
+                }
+
+                _moveFocusWithArrowKeys = value;
             }
         }
     }

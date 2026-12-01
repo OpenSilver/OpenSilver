@@ -11,6 +11,7 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Commands;
 using OpenSilver.Internal.Controls;
@@ -1105,7 +1106,8 @@ namespace System.Windows.Controls
             {
                 // Focus is on the element within the ScrollViewer
                 // If arrow key is pressed
-                if (e.Key == Key.Left || e.Key == Key.Right || e.Key == Key.Up || e.Key == Key.Down)
+                if (OpenSilverCompatibilityPreferences.MoveFocusWithArrowKeys &&
+                    (e.Key == Key.Left || e.Key == Key.Right || e.Key == Key.Up || e.Key == Key.Down))
                 {
                     var viewPort = ElementScrollContentPresenter;
 
