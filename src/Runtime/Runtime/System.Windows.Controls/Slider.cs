@@ -3,11 +3,12 @@
 // Please see http://go.microsoft.com/fwlink/?LinkID=131993 for details.
 // All other rights reserved.
 
+using OpenSilver.Internal;
+using OpenSilver.Internal.Commands;
 using System.Diagnostics;
 using System.Windows.Automation.Peers;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using OpenSilver.Internal;
 
 namespace System.Windows.Controls
 {
@@ -34,15 +35,126 @@ namespace System.Windows.Controls
         {
             DefaultStyleKeyProperty.OverrideMetadata(typeof(Slider), new PropertyMetadata(typeof(Slider)));
             IsEnabledProperty.OverrideMetadata(typeof(Slider), new PropertyMetadata(OnIsEnabledChanged));
+
+            // Register Event Handler for the Thumb
+            EventManager.RegisterClassHandler<Slider>(Thumb.DragStartedEvent, new DragStartedEventHandler(OnThumbDragStarted));
+            EventManager.RegisterClassHandler<Slider>(Thumb.DragDeltaEvent, new DragDeltaEventHandler(OnThumbDragDelta));
+            EventManager.RegisterClassHandler<Slider>(Thumb.DragCompletedEvent, new DragCompletedEventHandler(OnThumbDragCompleted));
+
+            EventManager.RegisterClassHandler<Slider>(ButtonBase.ClickEvent, new RoutedEventHandler(OnLargeButtonClicked));
+
+            EventManager.RegisterClassHandler<Slider>(SizeChangedEvent, new SizeChangedEventHandler(OnSizeChanged));
+
+            DecreaseSmall = new RoutedCommand("DecreaseSmall", typeof(Slider));
+            IncreaseSmall = new RoutedCommand("IncreaseSmall", typeof(Slider));
+            DecreaseLarge = new RoutedCommand("DecreaseLarge", typeof(Slider));
+            IncreaseLarge = new RoutedCommand("IncreaseLarge", typeof(Slider));
+            MinimizeValue = new RoutedCommand("MinimizeValue", typeof(Slider));
+            MaximizeValue = new RoutedCommand("MaximizeValue", typeof(Slider));
+
+            CommandHelpers.RegisterCommandHandler(
+                typeof(Slider),
+                IncreaseLarge,
+                new ExecutedRoutedEventHandler(OnIncreaseLargeCommand),
+                new SliderGesture(Key.PageUp, Key.PageDown, false));
+
+            CommandHelpers.RegisterCommandHandler(
+                typeof(Slider),
+                DecreaseLarge,
+                new ExecutedRoutedEventHandler(OnDecreaseLargeCommand),
+                new SliderGesture(Key.PageDown, Key.PageUp, false));
+
+            CommandHelpers.RegisterCommandHandler(
+                typeof(Slider),
+                IncreaseSmall,
+                new ExecutedRoutedEventHandler(OnIncreaseSmallCommand),
+                new SliderGesture(Key.Up, Key.Down, false),
+                new SliderGesture(Key.Right, Key.Left, true));
+
+            CommandHelpers.RegisterCommandHandler(
+                typeof(Slider),
+                DecreaseSmall,
+                new ExecutedRoutedEventHandler(OnDecreaseSmallCommand),
+                new SliderGesture(Key.Down, Key.Up, false),
+                new SliderGesture(Key.Left, Key.Right, true));
+
+            CommandHelpers.RegisterCommandHandler(
+                typeof(Slider),
+                MinimizeValue,
+                new ExecutedRoutedEventHandler(OnMinimizeValueCommand),
+                new KeyGesture(Key.Home));
+
+            CommandHelpers.RegisterCommandHandler(
+                typeof(Slider),
+                MaximizeValue,
+                new ExecutedRoutedEventHandler(OnMaximizeValueCommand),
+                new KeyGesture(Key.End));
         }
 
         /// <summary>
         /// Initializes a new instance of the <see cref="Slider"/> class.
         /// </summary> 
-        public Slider()
-        {
-            SizeChanged += delegate { UpdateTrackLayout(); };
-        }
+        public Slider() { }
+
+        /// <summary>
+        /// Gets a command that decreases the value of the <see cref="Slider"/> by the same amount as the 
+        /// <see cref="RangeBase.SmallChange"/> property.
+        /// </summary>
+        /// <returns>
+        /// The <see cref="RoutedCommand"/> that decreases the value of the <see cref="Slider"/> by the same 
+        /// amount as the <see cref="RangeBase.SmallChange"/> property. The default <see cref="InputGesture"/> 
+        /// objects are <see cref="Key.Down"/> and <see cref="Key.Left"/>.
+        /// </returns>
+        public static RoutedCommand DecreaseSmall { get; }
+
+        /// <summary>
+        /// Gets a command that increases the value of the <see cref="Slider"/> by the same amount as the 
+        /// <see cref="RangeBase.SmallChange"/> property.
+        /// </summary>
+        /// <returns>
+        /// Returns the <see cref="RoutedCommand"/> that increases the value of the slider by the same 
+        /// amount as the <see cref="RangeBase.SmallChange"/> property. The default <see cref="InputGesture"/>
+        /// objects for this command are <see cref="Key.Up"/> and <see cref="Key.Right"/>.
+        /// </returns>
+        public static RoutedCommand IncreaseSmall { get; }
+
+        /// <summary>
+        /// Gets a command that decreases the value of the <see cref="Slider"/> by the same amount as the
+        /// <see cref="RangeBase.LargeChange" /> property.
+        /// </summary>
+        /// <returns>
+        /// The <see cref="RoutedCommand"/> that decreases the value of the <see cref="Slider"/> by the same 
+        /// amount as the <see cref="RangeBase.LargeChange"/> property. The default <see cref="InputGesture"/> 
+        /// is <see cref="Key.PageDown"/>.
+        /// </returns>
+        public static RoutedCommand DecreaseLarge { get; }
+
+        /// <summary>
+        /// Gets a command that increases the value of the <see cref="Slider"/> by the same amount as the 
+        /// <see cref="RangeBase.LargeChange"/> property.
+        /// </summary>
+        /// <returns>
+        /// The <see cref="RoutedCommand"/> that increases the value of the <see cref="Slider"/> by the same 
+        /// amount as the <see cref="RangeBase.LargeChange"/> property. The default <see cref="InputGesture"/> 
+        /// for this command is <see cref="Key.PageUp"/>.
+        /// </returns>
+        public static RoutedCommand IncreaseLarge { get; }
+
+        /// <summary>
+        /// Gets a command that sets the <see cref="RangeBase.Value"/> to the <see cref="RangeBase.Minimum"/> value.
+        /// </summary>
+        /// <returns>
+        /// The <see cref="RoutedCommand"/> to use. The default is <see cref="Key.Home"/>.
+        /// </returns>
+        public static RoutedCommand MinimizeValue { get; }
+
+        /// <summary>
+        /// Gets a command that sets the <see cref="RangeBase.Value"/> to the <see cref="RangeBase.Maximum"/> value.
+        /// </summary>
+        /// <returns>
+        /// The <see cref="RoutedCommand"/> to use. The default is <see cref="Key.End"/>.
+        /// </returns>
+        public static RoutedCommand MaximizeValue { get; }
 
         /// <summary>
         /// Builds the visual tree for the <see cref="Slider"/> control when a
@@ -62,33 +174,11 @@ namespace System.Windows.Controls
             ElementVerticalLargeDecrease = GetTemplateChild(ElementVerticalLargeDecreaseName) as RepeatButton;
             ElementVerticalThumb = GetTemplateChild(ElementVerticalThumbName) as Thumb;
 
-            if (ElementHorizontalThumb != null)
-            {
-                ElementHorizontalThumb.DragStarted += delegate (object sender, DragStartedEventArgs e) { this.Focus(); OnThumbDragStarted(); };
-                ElementHorizontalThumb.DragDelta += delegate (object sender, DragDeltaEventArgs e) { OnThumbDragDelta(e); };
-            }
-            if (ElementHorizontalLargeDecrease != null)
-            {
-                ElementHorizontalLargeDecrease.Click += delegate { this.Focus(); Value -= LargeChange; };
-            }
-            if (ElementHorizontalLargeIncrease != null)
-            {
-                ElementHorizontalLargeIncrease.Click += delegate { this.Focus(); Value += LargeChange; };
-            }
+            ElementHorizontalLargeDecrease?.Command = DecreaseLarge;
+            ElementHorizontalLargeIncrease?.Command = IncreaseLarge;
+            ElementVerticalLargeDecrease?.Command = DecreaseLarge;
+            ElementVerticalLargeIncrease?.Command = IncreaseLarge;
 
-            if (ElementVerticalThumb != null)
-            {
-                ElementVerticalThumb.DragStarted += delegate (object sender, DragStartedEventArgs e) { this.Focus(); OnThumbDragStarted(); };
-                ElementVerticalThumb.DragDelta += delegate (object sender, DragDeltaEventArgs e) { OnThumbDragDelta(e); };
-            }
-            if (ElementVerticalLargeDecrease != null)
-            {
-                ElementVerticalLargeDecrease.Click += delegate { this.Focus(); Value -= LargeChange; };
-            }
-            if (ElementVerticalLargeIncrease != null)
-            {
-                ElementVerticalLargeIncrease.Click += delegate { this.Focus(); Value += LargeChange; };
-            }
             // Updating states for parts where properties might have been updated through 
             // XAML before the template was loaded. 
             OnOrientationChanged();
@@ -402,46 +492,6 @@ namespace System.Windows.Controls
         protected override void OnKeyDown(KeyEventArgs e)
         {
             base.OnKeyDown(e);
-            if (e.Handled)
-            {
-                return;
-            }
-
-            if (!IsEnabled)
-            {
-                return;
-            }
-
-            if (e.Key == Key.Left || e.Key == Key.Down)
-            {
-                if (IsDirectionReversed)
-                {
-                    Value += SmallChange;
-                }
-                else
-                {
-                    Value -= SmallChange;
-                }
-            }
-            else if (e.Key == Key.Right || e.Key == Key.Up)
-            {
-                if (IsDirectionReversed)
-                {
-                    Value -= SmallChange;
-                }
-                else
-                {
-                    Value += SmallChange;
-                }
-            }
-            else if (e.Key == Key.Home)
-            {
-                Value = Minimum;
-            }
-            else if (e.Key == Key.End)
-            {
-                Value = Maximum;
-            }
         }
 
         /// <summary>
@@ -508,20 +558,27 @@ namespace System.Windows.Controls
             }
         }
 
-        /// <summary> 
-        /// Called whenever the Thumb drag operation is started
+        /// <summary>
+        /// Provides class handling for the <see cref="Thumb.DragStarted"/> event that occurs when 
+        /// the user starts to drag the <see cref="Thumb"/> of the <see cref="Slider"/>.
         /// </summary>
-        private void OnThumbDragStarted()
+        /// <param name="e">
+        /// The event data.
+        /// </param>
+        protected virtual void OnThumbDragStarted(DragStartedEventArgs e)
         {
+            Focus();
+
             this._dragValue = this.Value;
         }
 
         /// <summary>
-        /// Whenever the thumb gets dragged, we handle the event through 
-        /// this function to update the current value depending upon the
-        /// thumb drag delta.
+        /// Provides class handling for the <see cref="Thumb.DragDelta"/> event that occurs when 
+        /// the user drags the <see cref="Thumb"/> of the <see cref="Slider"/>.
         /// </summary> 
-        /// <param name="e">DragEventArgs</param> 
+        /// <param name="e">
+        /// The event data.
+        /// </param> 
         protected virtual void OnThumbDragDelta(DragDeltaEventArgs e)
         {
             double offset = 0;
@@ -547,6 +604,45 @@ namespace System.Windows.Controls
                 }
             }
         }
+
+        /// <summary>
+        /// Provides class handling for the <see cref="Thumb.DragCompleted"/> event that occurs 
+        /// when the user stops dragging the <see cref="Thumb"/> of the <see cref="Slider"/>.
+        /// </summary>
+        /// <param name="e">
+        /// The event data.
+        /// </param>
+        protected virtual void OnThumbDragCompleted(DragCompletedEventArgs e) { }
+
+        /// <summary>
+        /// Responds to a <see cref="DecreaseSmall"/> command.
+        /// </summary>
+        protected virtual void OnDecreaseSmall() => Value -= SmallChange;
+
+        /// <summary>
+        /// Responds to an <see cref="IncreaseSmall"/> command.
+        /// </summary>
+        protected virtual void OnIncreaseSmall() => Value += SmallChange;
+
+        /// <summary>
+        /// Responds to the <see cref="DecreaseLarge"/> command.
+        /// </summary>
+        protected virtual void OnDecreaseLarge() => Value -= LargeChange;
+
+        /// <summary>
+        /// Responds to an <see cref="IncreaseLarge"/> command.
+        /// </summary>
+        protected virtual void OnIncreaseLarge() => Value += LargeChange;
+
+        /// <summary>
+        /// Responds to a <see cref="MinimizeValue"/> command.
+        /// </summary>
+        protected virtual void OnMinimizeValue() => Value = Minimum;
+
+        /// <summary>
+        /// Responds to the <see cref="MaximizeValue"/> command.
+        /// </summary>
+        protected virtual void OnMaximizeValue() => Value = Maximum;
 
         /// <summary>
         /// This code will run whenever Orientation changes, to change the template 
@@ -624,6 +720,39 @@ namespace System.Windows.Controls
             }
         }
 
+        private static void OnThumbDragStarted(object sender, DragStartedEventArgs e) => ((Slider)sender).OnThumbDragStarted(e);
+
+        private static void OnThumbDragDelta(object sender, DragDeltaEventArgs e) => ((Slider)sender).OnThumbDragDelta(e);
+
+        private static void OnThumbDragCompleted(object sender, DragCompletedEventArgs e) => ((Slider)sender).OnThumbDragCompleted(e);
+
+        private static void OnLargeButtonClicked(object sender, RoutedEventArgs e)
+        {
+            var slider = (Slider)sender;
+
+            if (e.OriginalSource == slider.ElementHorizontalLargeDecrease ||
+                e.OriginalSource == slider.ElementHorizontalLargeIncrease ||
+                e.OriginalSource == slider.ElementVerticalLargeDecrease ||
+                e.OriginalSource == slider.ElementVerticalLargeIncrease)
+            {
+                slider.Focus();
+            }
+        }
+
+        private static void OnSizeChanged(object sender, SizeChangedEventArgs e) => ((Slider)sender).UpdateTrackLayout();
+
+        private static void OnDecreaseSmallCommand(object sender, ExecutedRoutedEventArgs e) => ((Slider)sender).OnDecreaseSmall();
+
+        private static void OnIncreaseSmallCommand(object sender, ExecutedRoutedEventArgs e) => ((Slider)sender).OnIncreaseSmall();
+
+        private static void OnDecreaseLargeCommand(object sender, ExecutedRoutedEventArgs e) => ((Slider)sender).OnDecreaseLarge();
+
+        private static void OnIncreaseLargeCommand(object sender, ExecutedRoutedEventArgs e) => ((Slider)sender).OnIncreaseLarge();
+
+        private static void OnMinimizeValueCommand(object sender, ExecutedRoutedEventArgs e) => ((Slider)sender).OnMinimizeValue();
+
+        private static void OnMaximizeValueCommand(object sender, ExecutedRoutedEventArgs e) => ((Slider)sender).OnMaximizeValue();
+
         /// <summary> 
         /// Horizontal template root
         /// </summary>
@@ -676,5 +805,51 @@ namespace System.Windows.Controls
         /// Accumulates drag offsets in case the mouse drags off the end of the track.
         /// </summary>
         private double _dragValue;
+
+        private sealed class SliderGesture : InputGesture
+        {
+            private readonly Key _normal;
+            private readonly Key _inverted;
+            private readonly bool _forHorizontal;
+
+            public SliderGesture(Key normal, Key inverted, bool forHorizontal)
+            {
+                _normal = normal;
+                _inverted = inverted;
+                _forHorizontal = forHorizontal;
+            }
+
+            /// <summary>
+            /// Sees if the InputGesture matches the input associated with the inputEventArgs
+            /// </summary>
+            public override bool Matches(object targetElement, InputEventArgs inputEventArgs)
+            {
+                if (inputEventArgs is KeyEventArgs keyEventArgs && targetElement is Slider slider && Keyboard.Modifiers == ModifierKeys.None)
+                {
+                    if (_normal == keyEventArgs.Key)
+                    {
+                        return !IsInverted(slider);
+                    }
+
+                    if (_inverted == keyEventArgs.Key)
+                    {
+                        return IsInverted(slider);
+                    }
+                }
+                return false;
+            }
+
+            private bool IsInverted(Slider slider)
+            {
+                if (_forHorizontal)
+                {
+                    return slider.IsDirectionReversed != (slider.FlowDirection == FlowDirection.RightToLeft);
+                }
+                else
+                {
+                    return slider.IsDirectionReversed;
+                }
+            }
+        }
     }
 }

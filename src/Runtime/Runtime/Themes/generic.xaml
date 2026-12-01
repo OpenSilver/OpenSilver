@@ -3798,6 +3798,7 @@
                                                      Height="18"
                                                      IsTabStop="False"
                                                      Template="{markup:StaticResource RepeatButtonTemplate}"
+                                                     Command="{x:Static controls:Slider.DecreaseLarge}"
                                                      controls:Grid.Column="0" />
                             <primitives:Thumb Height="18"
                                               x:Name="HorizontalThumb"
@@ -3815,6 +3816,7 @@
                                                      Height="18"
                                                      IsTabStop="False"
                                                      Template="{markup:StaticResource RepeatButtonTemplate}"
+                                                     Command="{x:Static controls:Slider.IncreaseLarge}"
                                                      controls:Grid.Column="2" />
                         </controls:Grid>
 
@@ -3851,6 +3853,7 @@
                                                      Width="18"
                                                      IsTabStop="False"
                                                      Template="{markup:StaticResource RepeatButtonTemplate}"
+                                                     Command="{x:Static controls:Slider.DecreaseLarge}"
                                                      controls:Grid.Row="2" />
                             <primitives:Thumb Height="11"
                                               x:Name="VerticalThumb"
@@ -3861,6 +3864,7 @@
                                                      Width="18"
                                                      IsTabStop="False"
                                                      Template="{markup:StaticResource RepeatButtonTemplate}"
+                                                     Command="{x:Static controls:Slider.IncreaseLarge}"
                                                      controls:Grid.Row="0" />
                         </controls:Grid>
 

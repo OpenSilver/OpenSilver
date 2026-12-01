@@ -26,14 +26,7 @@ internal static class CommandHelpers
         ExecutedRoutedEventHandler executedRoutedEventHandler,
         CanExecuteRoutedEventHandler canExecuteRoutedEventHandler)
     {
-        // Validate parameters
-        Debug.Assert(controlType is not null);
-        Debug.Assert(command is not null);
-        Debug.Assert(executedRoutedEventHandler is not null);
-        // All other parameters may be null
-
-        // Create command link for this command
-        CommandManager.RegisterClassCommandBinding(controlType, new CommandBinding(command, executedRoutedEventHandler, canExecuteRoutedEventHandler));
+        PrivateRegisterCommandHandler(controlType, command, executedRoutedEventHandler, canExecuteRoutedEventHandler);
     }
 
     internal static void RegisterCommandHandler(
@@ -43,10 +36,49 @@ internal static class CommandHelpers
         CanExecuteRoutedEventHandler canExecuteRoutedEventHandler,
         InputGesture inputGesture)
     {
-        RegisterCommandHandler(controlType, command, executedRoutedEventHandler, canExecuteRoutedEventHandler);
+        PrivateRegisterCommandHandler(controlType, command, executedRoutedEventHandler, canExecuteRoutedEventHandler, inputGesture);
+    }
+
+    internal static void RegisterCommandHandler(
+        Type controlType,
+        RoutedCommand command,
+        ExecutedRoutedEventHandler executedRoutedEventHandler,
+        InputGesture inputGesture)
+    {
+        PrivateRegisterCommandHandler(controlType, command, executedRoutedEventHandler, null, inputGesture);
+    }
+
+    internal static void RegisterCommandHandler(
+        Type controlType,
+        RoutedCommand command,
+        ExecutedRoutedEventHandler executedRoutedEventHandler,
+        InputGesture inputGesture1,
+        InputGesture inputGesture2)
+    {
+        PrivateRegisterCommandHandler(controlType, command, executedRoutedEventHandler, null, inputGesture1, inputGesture2);
+    }
+
+    private static void PrivateRegisterCommandHandler(
+        Type controlType,
+        RoutedCommand command,
+        ExecutedRoutedEventHandler executedRoutedEventHandler,
+        CanExecuteRoutedEventHandler canExecuteRoutedEventHandler,
+        params ReadOnlySpan<InputGesture> inputGestures)
+    {
+        // Validate parameters
+        Debug.Assert(controlType is not null);
+        Debug.Assert(command is not null);
+        Debug.Assert(executedRoutedEventHandler is not null);
+        // All other parameters may be null
+
+        // Create command link for this command
+        CommandManager.RegisterClassCommandBinding(controlType, new CommandBinding(command, executedRoutedEventHandler, canExecuteRoutedEventHandler));
 
         // Create additional input binding for this command
-        CommandManager.RegisterClassInputBinding(controlType, new InputBinding(command, inputGesture));
+        for (int i = 0; i < inputGestures.Length; i++)
+        {
+            CommandManager.RegisterClassInputBinding(controlType, new InputBinding(command, inputGestures[i]));
+        }
     }
 
     internal static bool CanExecuteCommandSource(ICommandSource commandSource)
