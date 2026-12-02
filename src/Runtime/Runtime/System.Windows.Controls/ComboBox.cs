@@ -664,7 +664,13 @@ namespace System.Windows.Controls
                 if (!cb.IsLoaded)
                 {
                     cb.Loaded += OpenOnLoad;
-                    return false;
+                    return BooleanBoxes.FalseBox;
+                }
+
+                if (!cb.HasTemplateGeneratedSubTree)
+                {
+                    cb.LayoutUpdated += cb.OnLayoutUpdated;
+                    return BooleanBoxes.FalseBox;
                 }
             }
 
