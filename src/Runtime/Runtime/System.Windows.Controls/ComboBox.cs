@@ -664,15 +664,13 @@ namespace System.Windows.Controls
                 if (!cb.IsLoaded)
                 {
                     cb.Loaded += OpenOnLoad;
-                    return false;
+                    return BooleanBoxes.FalseBox;
                 }
 
-                // A control hosted by a DataGrid can be loaded before its first
-                // measure applies the template and creates the popup.
-                if (cb._popup is null)
+                if (!cb.HasTemplateGeneratedSubTree)
                 {
                     cb.LayoutUpdated += cb.OnLayoutUpdated;
-                    return false;
+                    return BooleanBoxes.FalseBox;
                 }
             }
 
