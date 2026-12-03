@@ -4,8 +4,7 @@
   
   <PropertyGroup>
     <TargetFramework>net11.0-browser</TargetFramework>
-    <NoXamlPreprocessor>True</NoXamlPreprocessor>
-    <OpenSilverType>7</OpenSilverType>
+    <OpenSilverType>8</OpenSilverType>
   </PropertyGroup>
 
   <ItemGroup>
