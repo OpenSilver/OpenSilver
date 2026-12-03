@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <AssemblyVersion>3.4.0</AssemblyVersion>
+    <AssemblyVersion>3.4.1</AssemblyVersion>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
