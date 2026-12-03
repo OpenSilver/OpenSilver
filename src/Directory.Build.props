@@ -6,7 +6,7 @@
 
   <PropertyGroup>
     <BeforeMicrosoftNETSdkTargets>$(MSBuildThisFileDirectory)DefaultTargetFramework.targets</BeforeMicrosoftNETSdkTargets>
-    <OpenSilverDependencyVersion>3.3.0</OpenSilverDependencyVersion>
+    <OpenSilverDependencyVersion>3.4.0</OpenSilverDependencyVersion>
     <OpenSilverPkgDirectory>$(MSBuildThisFileDirectory)packages\OpenSilver.$(OpenSilverDependencyVersion)\</OpenSilverPkgDirectory>
     <OpenSilverWasmPkgDirectory>$(MSBuildThisFileDirectory)packages\OpenSilver.WebAssembly.$(OpenSilverDependencyVersion)\</OpenSilverWasmPkgDirectory>
     <OpenSilverSimulatorPkgDirectory>$(MSBuildThisFileDirectory)packages\OpenSilver.Simulator.$(OpenSilverDependencyVersion)\</OpenSilverSimulatorPkgDirectory>

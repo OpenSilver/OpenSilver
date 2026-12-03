@@ -28,7 +28,7 @@ on:
             default: false
 
 env:
-  NEXT_RELEASE_VERSION: '3.4.0'
+  NEXT_RELEASE_VERSION: '3.5.0'
   VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || '' }}
   PUBLISH_MYGET: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs['publish-myget']) }}
   PUBLISH_MYGET_RC: ${{ github.event_name == 'workflow_dispatch' && inputs['publish-myget-rc'] || false }}
