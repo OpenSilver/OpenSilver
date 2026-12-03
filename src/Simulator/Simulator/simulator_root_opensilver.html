@@ -91,9 +91,9 @@
         xamlInspectorOverlay.addEventListener("mouseover", onXamlInspectorOverlayEvent);
 
         function XamlInspectorHighlightElement(elementId, highlighClr) {
-            var bounds = null;
-            if (elementId) {
-                var element = document.getElementByIdSafe(elementId);
+            let bounds = null;
+            const element = document.getElementById(elementId);
+            if (element) {
                 bounds = element.getBoundingClientRect();
             }
             XamlInspectorMoveElementHighlightDiv(highlighClr, bounds);
