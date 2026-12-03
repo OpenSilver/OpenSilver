@@ -364,11 +364,22 @@ internal static class UIElementHelpers
     internal static void SetClipPath(this UIElement uie, Geometry geometry)
     {
         Debug.Assert(uie is not null);
-        uie.OuterDiv.SetCssStyleProperty(CssPropertyNames.ClipPath, geometry switch
+
+        if (geometry is null)
         {
-            Geometry => $"path(\"{geometry.ToPathData(CultureInfo.InvariantCulture)}\")",
-            _ => string.Empty,
-        });
+            uie.OuterDiv.SetCssStyleProperty(CssPropertyNames.ClipPath, string.Empty);
+            return;
+        }
+
+        if (geometry.GetFillRule() == FillRule.EvenOdd)
+        {
+            uie.OuterDiv.SetCssStyleProperty(CssPropertyNames.ClipPath, $"path(evenodd, \"{geometry.ToPathData(CultureInfo.InvariantCulture)}\")");
+        }
+        else
+        {
+            // nonzero is the default CSS value, so it can be omitted
+            uie.OuterDiv.SetCssStyleProperty(CssPropertyNames.ClipPath, $"path(\"{geometry.ToPathData(CultureInfo.InvariantCulture)}\")");
+        }
     }
 
     internal static void SetTouchAction(this UIElement uie, string value)
