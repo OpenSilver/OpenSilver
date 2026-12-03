@@ -24,7 +24,44 @@
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
 
-  <Target Name="_RunBuildUpdates" BeforeTargets="Build">
+  <Target Name="_OpenSilverWasmCheckMigration" BeforeTargets="BeforeBuild" Condition="'$(OpenSilverType)' != ''">
+
+    <!--
+    Display an error if this version has breaking changes that require manual update of the project files
+    -->
+
+    <Exec Condition="$(OpenSilverType)&lt;2"
+          Command="explorer.exe https://opensilver.net/how-to-migrate-to-1-0-0-alpha-007-or-newer/" Timeout="2000" ContinueOnError="True"></Exec>
+    <Error Condition="$(OpenSilverType)&lt;2"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/how-to-migrate-to-1-0-0-alpha-007-or-newer/"/>
+    <Exec Condition="$(OpenSilverType)&lt;3"
+          Command="explorer.exe https://opensilver.net/alpha19-2/" Timeout="2000" ContinueOnError="True"></Exec>
+    <Error Condition="$(OpenSilverType)&lt;3"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/alpha19-2/"/>
+    <Exec Condition="$(OpenSilverType)&lt;4"
+          Command="explorer.exe https://opensilver.net/permalinks/update/alpha20.aspx" Timeout="2000" ContinueOnError="True"></Exec>
+    <Error Condition="$(OpenSilverType)&lt;4"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/permalinks/update/alpha20.aspx"/>
+    <Exec Condition="$(OpenSilverType)&lt;5"
+          Command="explorer.exe https://opensilver.net/2-0/" Timeout="2000" ContinueOnError="True"></Exec>
+    <Error Condition="$(OpenSilverType)&lt;5"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/2-0/"/>
+    <Exec Condition="$(OpenSilverType)&lt;6"
+          Command="explorer.exe https://opensilver.net/upgrade-to-2.2/" Timeout="2000" ContinueOnError="True"></Exec>
+    <Error Condition="$(OpenSilverType)&lt;6"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/upgrade-to-2.2/"/>
+    <Exec Condition="$(OpenSilverType)&lt;7"
+          Command="explorer.exe https://opensilver.net/upgrade-to-3.1/" Timeout="2000" ContinueOnError="True" />
+    <Error Condition="$(OpenSilverType)&lt;7"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/upgrade-to-3.1/" />
+    <Exec Condition="$(OpenSilverType)&lt;8"
+          Command="explorer.exe https://opensilver.net/upgrade-to-3.4/" Timeout="2000" ContinueOnError="True" />
+    <Error Condition="$(OpenSilverType)&lt;8"
+           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/upgrade-to-3.4/" />
+
+  </Target>
+
+  <Target Name="_OpenSilverRunBuildUpdates" BeforeTargets="Build">
 
     <PropertyGroup>
       <SkipOpenSilverUpdates Condition="'$(SkipOpenSilverUpdates)' == ''">false</SkipOpenSilverUpdates>
@@ -35,7 +72,7 @@
 
   </Target>
 
-  <Target Name="_CopyWasmResources"
+  <Target Name="_OpenSilverCopyWasmResources"
           BeforeTargets="ResolveProjectStaticWebAssets"
           DependsOnTargets="ResolveAssemblyReferences">
 
@@ -44,11 +81,11 @@
       <_IsMainBuild Condition="'$(DesignTimeBuild)' == 'true' OR '$(BuildingProject)' != 'true'">false</_IsMainBuild>
     </PropertyGroup>
 
-    <CallTarget Condition="'$(_IsMainBuild)' == 'true'" Targets="_CopyWasmResourcesMain" />
+    <CallTarget Condition="'$(_IsMainBuild)' == 'true'" Targets="_OpenSilverCopyWasmResourcesMain" />
 
   </Target>
 
-  <Target Name="_CopyWasmResourcesMain">
+  <Target Name="_OpenSilverCopyWasmResourcesMain">
 
     <PropertyGroup>
       <Cshtml5OutputResourcesPath Condition="'$(Cshtml5OutputResourcesPath)' == ''">resources/</Cshtml5OutputResourcesPath>

@@ -235,11 +235,21 @@
     
   </Target>
 
-  <Target Name="_OpenSilverCheckUpdates" Condition="'$(OpenSilverType)' != ''">
+  <Target Name="_OpenSilverCheckMigration" Condition="'$(OpenSilverType)' != ''">
 
-    <!--============================================================
-    Display an error if this version has breaking changes that require manual update of the project files:
-    ============================================================-->
+    <!--
+    Display an error if this version has breaking changes that require manual update of the project files
+    -->
+
+    <!--
+    This list is frozen at OpenSilverType 7. Since OpenSilver 3.1, the .Browser project references
+    OpenSilver.WebAssembly instead of OpenSilver, so any project with OpenSilverType >= 7 no longer
+    imports this file. New checks must be added to the "_OpenSilverWasmCheckMigration" target in the
+    OpenSilver.WebAssembly.targets file instead.
+    Do not remove this list: older projects (OpenSilverType < 7) still reference OpenSilver and rely
+    on it to be redirected to the migration steps when they update the package.
+    -->
+
     <Exec Condition="$(OpenSilverType)&lt;2"
           Command="explorer.exe https://opensilver.net/how-to-migrate-to-1-0-0-alpha-007-or-newer/" Timeout="2000" ContinueOnError="True"></Exec>
     <Error Condition="$(OpenSilverType)&lt;2"
@@ -264,10 +274,6 @@
           Command="explorer.exe https://opensilver.net/upgrade-to-3.1/" Timeout="2000" ContinueOnError="True" />
     <Error Condition="$(OpenSilverType)&lt;7"
            Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/upgrade-to-3.1/" />
-    <Exec Condition="$(OpenSilverType)&lt;8"
-          Command="explorer.exe https://opensilver.net/upgrade-to-3.4/" Timeout="2000" ContinueOnError="True" />
-    <Error Condition="$(OpenSilverType)&lt;8"
-           Text="The version of OpenSilver that you are referencing - which is newer and contains many improvements - requires migration of your project. To fix this issue, please follow the steps described at: https://opensilver.net/upgrade-to-3.4/" />
 
   </Target>
 
@@ -307,7 +313,7 @@
   BEFORE BUILD
   ============================================================-->
   <Target Name="CSharpXamlForHtml5BeforeBuild"
-          DependsOnTargets="_OpenSilverBuildOnlySettings;_OpenSilverCheckUpdates;_OpenSilverProcessServiceReferenceFiles" />
+          DependsOnTargets="_OpenSilverBuildOnlySettings;_OpenSilverCheckMigration;_OpenSilverProcessServiceReferenceFiles" />
 
   <!--============================================================
   BEFORE COMPILE
