@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
-    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">3.3.0</AssemblyVersion>
+    <AssemblyVersion>3.4.0</AssemblyVersion>
     <LangVersion>latest</LangVersion>
   </PropertyGroup>
 
