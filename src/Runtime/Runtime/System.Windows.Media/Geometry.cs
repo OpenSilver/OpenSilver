@@ -551,7 +551,7 @@ public abstract class Geometry : DependencyObject
         return data;
     }
 
-    internal virtual FillRule GetFillRule() => FillRule.EvenOdd;
+    internal virtual FillRule GetFillRule() => FillRule.Nonzero;
 
     internal Matrix GetCombinedMatrix(Matrix transform)
     {
