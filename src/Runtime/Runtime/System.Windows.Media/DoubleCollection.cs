@@ -75,7 +75,7 @@ public sealed class DoubleCollection : PresentationFrameworkCollection<double>
 
         while (th.NextToken())
         {
-            collection.Add(Convert.ToDouble(th.GetCurrentToken(), formatProvider));
+            collection.Add(double.Parse(th.GetCurrentToken(), formatProvider));
         }
 
         return collection;

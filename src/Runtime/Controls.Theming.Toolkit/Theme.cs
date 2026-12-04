@@ -352,22 +352,22 @@ namespace System.Windows.Controls.Theming
             int index = uri.IndexOf(';');
             if (index > -1)
             {
-                return uri.Substring(index).StartsWith(";component/");
+                return uri.AsSpan(index).StartsWith(";component/");
             }
 
             return false;
         }
 
-        private static string ExtractAssemblyNameFromComponentUri(string uri)
+        private static ReadOnlySpan<char> ExtractAssemblyNameFromComponentUri(string uri)
         {
             int offset = uri[0] == '/' ? 1 : 0;
-            return uri.Substring(offset, uri.IndexOf(';') - offset);
+            return uri.AsSpan(offset, uri.IndexOf(';') - offset);
         }
 
         private static IXamlComponentLoader GetXamlComponentLoader(string componentUri)
         {
             string className = XamlResourcesHelper.GenerateClassNameFromComponentUri(componentUri);
-            string assemblyName = ExtractAssemblyNameFromComponentUri(componentUri);
+            ReadOnlySpan<char> assemblyName = ExtractAssemblyNameFromComponentUri(componentUri);
 
             Type loaderType = Type.GetType($"{className}, {assemblyName}");
             if (loaderType != null)

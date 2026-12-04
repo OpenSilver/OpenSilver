@@ -98,7 +98,7 @@ public class MouseGestureConverter : TypeConverter
         {
             ReadOnlySpan<char> fullName = stringSource.AsSpan().Trim();
 
-            if (fullName.Length == 0)
+            if (fullName.IsEmpty)
             {
                 return new MouseGesture(MouseAction.None, ModifierKeys.None);
             }
@@ -112,7 +112,7 @@ public class MouseGestureConverter : TypeConverter
                 ReadOnlySpan<char> mouseActionToken = fullName.Slice(offset + 1);
 
                 MouseAction mouseAction = MouseActionConverter.FromString(mouseActionToken);
-                ModifierKeys modifierKeys = ModifierKeysConverter.FromString(context, culture, modifiersToken.ToString());
+                ModifierKeys modifierKeys = ModifierKeysConverter.FromString(context, culture, modifiersToken);
                 return new MouseGesture(mouseAction, modifierKeys);
             }
             else

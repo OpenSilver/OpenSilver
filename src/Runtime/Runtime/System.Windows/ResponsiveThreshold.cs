@@ -119,12 +119,12 @@ public readonly struct ResponsiveThreshold : IFormattable
     {
         var th = new TokenizerHelper(source, provider);
 
-        double mobile = Convert.ToDouble(th.NextTokenRequired(), provider);
+        double mobile = double.Parse(th.NextTokenRequired(), provider);
         double tablet = mobile;
 
         if (th.NextToken())
         {
-            tablet = Convert.ToDouble(th.GetCurrentToken(), provider);
+            tablet = double.Parse(th.GetCurrentToken(), provider);
         }
 
         th.LastTokenRequired();

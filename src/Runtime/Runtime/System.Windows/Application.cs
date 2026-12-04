@@ -555,13 +555,13 @@ namespace System.Windows
             }
 
             string uriAsString = uriResource.OriginalString;
-            string extension = uriAsString.Substring(uriAsString.LastIndexOf('.'));
+            ReadOnlySpan<char> extension = uriAsString.AsSpan(uriAsString.LastIndexOf('.'));
 
-            if (string.Equals(extension, ".txt", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(extension, ".xml", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(extension, ".config", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(extension, ".json", StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(extension, ".clientconfig", StringComparison.OrdinalIgnoreCase))
+            if (extension.Equals(".txt", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".xml", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".config", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".json", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".clientconfig", StringComparison.OrdinalIgnoreCase))
             {
                 var tcs = new TaskCompletionSource<string>();
 
@@ -589,7 +589,7 @@ namespace System.Windows
                         () =>
                         {
                             string result = OpenSilver.Interop.ExecuteJavaScriptString("window.FileContent");
-                            _resourcesCache.Add(uriResource.OriginalString.ToLower(), result);
+                            _resourcesCache.Add(uriResource.OriginalString, result);
                             tcs.SetResult(result);
                         });
                 }
@@ -759,7 +759,7 @@ namespace System.Windows
             if (AppResourcesManager.TryResolveUri(componentUri, out string resolvedUri))
             {
                 string className = XamlResourcesHelper.GenerateClassNameFromComponentUri(resolvedUri);
-                string assemblyName = AppResourcesManager.ExtractAssemblyNameFromComponentUri(resolvedUri);
+                ReadOnlySpan<char> assemblyName = AppResourcesManager.ExtractAssemblyNameFromComponentUri(resolvedUri);
 
                 return Type.GetType($"{className}, {assemblyName}");
             }

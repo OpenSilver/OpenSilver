@@ -82,10 +82,10 @@ public class KeySplineConverter : TypeConverter
             var th = new TokenizerHelper(source, cultureInfo);
 
             return new KeySpline(
-                Convert.ToDouble(th.NextTokenRequired(), cultureInfo),
-                Convert.ToDouble(th.NextTokenRequired(), cultureInfo),
-                Convert.ToDouble(th.NextTokenRequired(), cultureInfo),
-                Convert.ToDouble(th.NextTokenRequired(), cultureInfo));
+                double.Parse(th.NextTokenRequired(), cultureInfo),
+                double.Parse(th.NextTokenRequired(), cultureInfo),
+                double.Parse(th.NextTokenRequired(), cultureInfo),
+                double.Parse(th.NextTokenRequired(), cultureInfo));
         }
 
         throw GetConvertFromException(value);

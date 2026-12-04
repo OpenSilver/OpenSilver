@@ -97,11 +97,11 @@ public class KeyConverter : TypeConverter
         return GetKeyFromString(stringSource);
     }
 
-    internal static Key GetKeyFromString(string keyToken)
+    internal static Key GetKeyFromString(ReadOnlySpan<char> keyToken)
     {
         keyToken = keyToken.Trim();
 
-        if (keyToken.Length == 0)
+        if (keyToken.IsEmpty)
         {
             return Key.None;
         }
@@ -126,7 +126,7 @@ public class KeyConverter : TypeConverter
             }
             else
             {
-                throw new ArgumentException(string.Format(Strings.CannotConvertStringToType, keyToken, typeof(Key)));
+                throw new ArgumentException(string.Format(Strings.CannotConvertStringToType, new string(keyToken), typeof(Key)));
             }
         }
 
@@ -179,7 +179,7 @@ public class KeyConverter : TypeConverter
             //_ when keyToken.Equals("PLAY", StringComparison.OrdinalIgnoreCase) => Key.Play,
             //_ when keyToken.Equals("ZOOM", StringComparison.OrdinalIgnoreCase) => Key.Zoom,
             //_ when keyToken.Equals("PA1", StringComparison.OrdinalIgnoreCase) => Key.Pa1,
-            _ => (Key)Enum.Parse(typeof(Key), keyToken, true),
+            _ => Enum.Parse<Key>(keyToken, true),
         };
     }
 
@@ -244,5 +244,5 @@ public class KeyConverter : TypeConverter
         };
     }
 
-    internal static bool IsDefinedKey(Key key) => Enum.IsDefined(typeof(Key), key);
+    internal static bool IsDefinedKey(Key key) => Enum.IsDefined(key);
 }

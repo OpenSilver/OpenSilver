@@ -200,13 +200,13 @@ public class GridLengthConverter : TypeConverter
     ///     As above, but the value is assumed to be 1.0
     ///     This is only acceptable for a subset of GridUnitType: Auto
     /// </remarks>
-    internal static GridLength FromString(string s, CultureInfo cultureInfo)
+    internal static GridLength FromString(ReadOnlySpan<char> s, CultureInfo cultureInfo)
     {
         double value;
         GridUnitType unit;
 
-        string source = s.Trim().ToLower();
-        if (source == "auto")
+        ReadOnlySpan<char> source = s.Trim();
+        if (source.Equals("auto", StringComparison.OrdinalIgnoreCase))
         {
             value = 1.0;
             unit = GridUnitType.Auto;
@@ -225,7 +225,7 @@ public class GridLengthConverter : TypeConverter
         return (new GridLength(value, unit));
     }
 
-    private static double ReadDouble(string source, CultureInfo culture, double defaultValue)
+    private static double ReadDouble(ReadOnlySpan<char> source, CultureInfo culture, double defaultValue)
     {
         // flag used to keep track of dots in the sequence.
         // If we weet more than 1 dot, just ignore the rest of the sequence.
@@ -260,6 +260,6 @@ public class GridLengthConverter : TypeConverter
             return 0.0;
         }
 
-        return Convert.ToDouble(source.Substring(0, i), culture);
+        return double.Parse(source.Slice(0, i), culture);
     }
 }

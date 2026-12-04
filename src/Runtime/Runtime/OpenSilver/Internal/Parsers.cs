@@ -95,18 +95,18 @@ internal static partial class Parsers
             throw new FormatException(Strings.Parsers_IllegalToken);
         }
 
-        string tokens = trimmedColor.Substring(3, trimmedColor.Length - 3);
+        ReadOnlySpan<char> tokens = trimmedColor.AsSpan(3);
 
         // The tokenizer helper will tokenize a list based on the IFormatProvider.
         var th = new TokenizerHelper(tokens, formatProvider);
 
-        float f0 = Convert.ToSingle(th.NextTokenRequired(), formatProvider);
-        float f1 = Convert.ToSingle(th.NextTokenRequired(), formatProvider);
-        float f2 = Convert.ToSingle(th.NextTokenRequired(), formatProvider);
+        float f0 = float.Parse(th.NextTokenRequired(), formatProvider);
+        float f1 = float.Parse(th.NextTokenRequired(), formatProvider);
+        float f2 = float.Parse(th.NextTokenRequired(), formatProvider);
 
         if (th.NextToken())
         {
-            float f3 = Convert.ToSingle(th.GetCurrentToken(), formatProvider);
+            float f3 = float.Parse(th.GetCurrentToken(), formatProvider);
 
             // We should be out of tokens at this point
             if (th.NextToken())

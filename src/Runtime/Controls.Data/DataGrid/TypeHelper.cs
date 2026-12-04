@@ -79,7 +79,7 @@ namespace System.Windows.Controls
                 if (parameters[0].ParameterType == typeof(int))
                 {
                     int intIndex = -1;
-                    if (int.TryParse(stringIndex.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out intIndex))
+                    if (int.TryParse(stringIndex.AsSpan().Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out intIndex))
                     {
                         index = [intIndex];
                         return pi;

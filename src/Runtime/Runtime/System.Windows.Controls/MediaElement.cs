@@ -26,11 +26,21 @@ namespace System.Windows.Controls
     /// </summary>
     public sealed partial class MediaElement : FrameworkElement
     {
-        private static readonly HashSet<string> SupportedVideoTypes = new() { "mp4", "ogv", "webm", "3gp" };
+        private static readonly HashSet<string> SupportedVideoTypes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "mp4",
+            "ogv",
+            "webm",
+            "3gp",
+        };
 
         // todo: not sure if ogg is actually only for audio or not.
         // If not, find a way to know which one it currently is.
-        private static readonly HashSet<string> SupportedAudioTypes = new() { "mp3", "ogg" };
+        private static readonly HashSet<string> SupportedAudioTypes = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "mp3",
+            "ogg",
+        };
 
         private HtmlElementReference _mediaElement;
         private JavaScriptCallback _mediaOpenedCallback;
@@ -210,8 +220,9 @@ namespace System.Windows.Controls
                 string uriString = source.ToString();
                 if (!string.IsNullOrWhiteSpace(uriString))
                 {
-                    string extension = GetExtension(uriString).ToLower();
-                    if (!SupportedVideoTypes.Contains(extension) && !SupportedAudioTypes.Contains(extension))
+                    ReadOnlySpan<char> extension = GetExtension(uriString);
+                    if (!SupportedVideoTypes.GetAlternateLookup<ReadOnlySpan<char>>().Contains(extension) &&
+                        !SupportedAudioTypes.GetAlternateLookup<ReadOnlySpan<char>>().Contains(extension))
                     {
                         throw new NotSupportedException($"ERROR: The MediaElement control only supports files of the following types: VIDEO: {string.Join(", ", SupportedVideoTypes)} - AUDIO: {string.Join(", ", SupportedAudioTypes)} - Note: for best browser compatibility, it is recommended to use only MP3 and MP4 files.");
                     }
@@ -385,9 +396,9 @@ namespace System.Windows.Controls
                     absoluteURI = INTERNAL_UriHelper.ConvertToHtml5Path(uriString, this);
 
                     string tagName = string.Empty;
-                    string extension = GetExtension(uriString).ToLower();
+                    ReadOnlySpan<char> extension = GetExtension(uriString);
 
-                    if (SupportedVideoTypes.Contains(extension))
+                    if (SupportedVideoTypes.GetAlternateLookup<ReadOnlySpan<char>>().Contains(extension))
                     {
                         // note: I chose to use IsAudioOnly here because using e.oldValue would make
                         // it recreate the video tag when it was already a video tag.
@@ -397,7 +408,7 @@ namespace System.Windows.Controls
                             IsAudioOnly = false;
                         }
                     }
-                    else if (SupportedAudioTypes.Contains(extension))
+                    else if (SupportedAudioTypes.GetAlternateLookup<ReadOnlySpan<char>>().Contains(extension))
                     {
                         // note: I chose to use IsAudioOnly here because using e.oldValue would make
                         // it recreate the audio tag when it was already a audio tag.
@@ -468,17 +479,17 @@ namespace System.Windows.Controls
             _mediaFailedCallback = null;
         }
 
-        private static string GetExtension(string uriString)
+        private static ReadOnlySpan<char> GetExtension(string uriString)
         {
             if (uriString != null)
             {
                 int lastDotIndex = uriString.LastIndexOf('.');
                 if (lastDotIndex > -1)
                 {
-                    return uriString.Substring(lastDotIndex + 1);
+                    return uriString.AsSpan(lastDotIndex + 1);
                 }
             }
-            return string.Empty;
+            return [];
         }
 
         private void Refresh()

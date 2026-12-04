@@ -1301,14 +1301,28 @@ public static class SystemColors
         string str = OpenSilver.Interop.ExecuteJavaScriptString($"osjs.getSystemColor('{color}')");
         if (str is not null && str.StartsWith("rgb("))
         {
-            str = str.Substring(4, str.Length - 5);
-            string[] rgb = str.Split([','], StringSplitOptions.RemoveEmptyEntries);
-            if (rgb.Length == 3 &&
-                byte.TryParse(rgb[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte r) &&
-                byte.TryParse(rgb[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte g) &&
-                byte.TryParse(rgb[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out byte b))
+            ReadOnlySpan<char> chars = str.AsSpan(4, str.Length - 5);
+            var enumerator = chars.Split(',');
+
+            Span<byte> rgb = stackalloc byte[3];
+
+            int i = 0;
+            while (enumerator.MoveNext())
             {
-                return Color.FromRgb(r, g, b);
+                if (!byte.TryParse(chars[enumerator.Current], NumberStyles.Integer, CultureInfo.InvariantCulture, out rgb[i++]))
+                {
+                    break;
+                }
+
+                if (i == 3)
+                {
+                    if (enumerator.MoveNext())
+                    {
+                        break;
+                    }
+
+                    return Color.FromRgb(rgb[0], rgb[1], rgb[2]);
+                }
             }
         }
 

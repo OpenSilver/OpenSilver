@@ -44,23 +44,27 @@ namespace System.Windows.Browser
         {
             get
             {
-                Dictionary<string, string> query = new Dictionary<string, string>();
+                Dictionary<string, string> query = [];
                 
-                string url = OpenSilver.Interop.ExecuteJavaScriptString("window.location.search");
-                if (!string.IsNullOrEmpty(url))
+                ReadOnlySpan<char> url = OpenSilver.Interop.ExecuteJavaScriptString("window.location.search");
+                if (!url.IsEmpty)
                 {
-                    string[] parts = url.Substring(1).Split(['&'], StringSplitOptions.RemoveEmptyEntries);
+                    url = url.Slice(1);
 
-                    foreach (string part in parts)
+                    foreach (Range range in url.Split('&'))
                     {
+                        ReadOnlySpan<char> part = url[range];
+
+                        if (part.IsEmpty) continue;
+
                         int index = part.IndexOf('=');
                         if (index == -1)
                         {
-                            query.Add(part, string.Empty);
+                            query.Add(new string(part), string.Empty);
                         }
                         else
                         {
-                            query.Add(part.Substring(0, index), part.Substring(index + 1));
+                            query.Add(new string(part.Slice(0, index)), new string(part.Slice(index + 1)));
                         }
                     }
                 }

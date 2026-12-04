@@ -29,7 +29,7 @@ public class Settings
 
         Application app = Application.Current;
         if (app != null && app.AppParams.TryGetValue(WindowlessName, out string str)
-            && bool.TryParse(str.Trim(), out bool windowless))
+            && bool.TryParse(str.AsSpan().Trim(), out bool windowless))
         {
             return windowless;
         }
@@ -43,7 +43,7 @@ public class Settings
 
         Application app = Application.Current;
         if (app != null && app.AppParams.TryGetValue(EnableHTMLAccessName, out string str)
-            && bool.TryParse(str.Trim(), out bool enableHTMLAccess))
+            && bool.TryParse(str.AsSpan().Trim(), out bool enableHTMLAccess))
         {
             return enableHTMLAccess;
         }

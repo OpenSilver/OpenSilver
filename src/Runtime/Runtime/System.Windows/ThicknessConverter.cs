@@ -167,7 +167,7 @@ public class ThicknessConverter : TypeConverter
     internal static Thickness FromString(string s, CultureInfo cultureInfo)
     {
         var th = new TokenizerHelper(s, cultureInfo);
-        double[] lengths = new double[4];
+        Span<double> lengths = stackalloc double[4];
         int i = 0;
 
         // Peel off each double in the delimited list.
@@ -179,7 +179,7 @@ public class ThicknessConverter : TypeConverter
                 break;
             }
 
-            lengths[i] = Convert.ToDouble(th.GetCurrentToken(), cultureInfo);
+            lengths[i] = double.Parse(th.GetCurrentToken(), cultureInfo);
             i++;
         }
 

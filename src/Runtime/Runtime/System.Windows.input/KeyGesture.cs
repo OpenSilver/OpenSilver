@@ -236,25 +236,25 @@ public class KeyGesture : InputGesture
     /// of KeyGestures.  Add each KeyGesture to the given InputGestureCollection.
     /// The two input strings typically come from a resource file.
     /// </summary>
-    internal static void AddGesturesFromResourceStrings(string keyGestures, string displayStrings, InputGestureCollection gestures)
+    internal static void AddGesturesFromResourceStrings(ReadOnlySpan<char> keyGestures, ReadOnlySpan<char> displayStrings, InputGestureCollection gestures)
     {
-        while (!string.IsNullOrEmpty(keyGestures))
+        while (!keyGestures.IsEmpty)
         {
-            string keyGestureToken;
-            string keyDisplayString;
+            ReadOnlySpan<char> keyGestureToken;
+            ReadOnlySpan<char> keyDisplayString;
 
             // break apart first gesture from the rest
             int index = keyGestures.IndexOf(MULTIPLEGESTURE_DELIMITER);
             if (index >= 0)
             {
                 // multiple gestures exist
-                keyGestureToken = keyGestures.Substring(0, index);
-                keyGestures = keyGestures.Substring(index + 1);
+                keyGestureToken = keyGestures.Slice(0, index);
+                keyGestures = keyGestures.Slice(index + 1);
             }
             else
             {
                 keyGestureToken = keyGestures;
-                keyGestures = string.Empty;
+                keyGestures = [];
             }
 
             // similarly, break apart first display string from the rest
@@ -262,13 +262,13 @@ public class KeyGesture : InputGesture
             if (index >= 0)
             {
                 // multiple display strings exist
-                keyDisplayString = displayStrings.Substring(0, index);
-                displayStrings = displayStrings.Substring(index + 1);
+                keyDisplayString = displayStrings.Slice(0, index);
+                displayStrings = displayStrings.Slice(index + 1);
             }
             else
             {
                 keyDisplayString = displayStrings;
-                displayStrings = string.Empty;
+                displayStrings = [];
             }
 
             if (CreateFromResourceStrings(keyGestureToken, keyDisplayString) is KeyGesture keyGesture)
@@ -278,13 +278,13 @@ public class KeyGesture : InputGesture
         }
     }
 
-    internal static KeyGesture CreateFromResourceStrings(string keyGestureToken, string keyDisplayString)
+    internal static KeyGesture CreateFromResourceStrings(ReadOnlySpan<char> keyGestureToken, ReadOnlySpan<char> keyDisplayString)
     {
         // combine the gesture and the display string, producing a string
         // that the type converter will recognize
-        if (!string.IsNullOrEmpty(keyDisplayString))
+        if (!keyDisplayString.IsEmpty)
         {
-            keyGestureToken += KeyGestureConverter.DISPLAYSTRING_SEPARATOR + keyDisplayString;
+            keyGestureToken = $"{keyGestureToken}{KeyGestureConverter.DISPLAYSTRING_SEPARATOR}{keyDisplayString}";
         }
 
         return KeyGestureConverter.FromString(null, CultureInfo.InvariantCulture, keyGestureToken);

@@ -63,8 +63,8 @@ public struct Point : IFormattable
         var th = new TokenizerHelper(source, formatProvider);
 
         var point = new Point(
-            Convert.ToDouble(th.NextTokenRequired(), formatProvider),
-            Convert.ToDouble(th.NextTokenRequired(), formatProvider));
+            double.Parse(th.NextTokenRequired(), formatProvider),
+            double.Parse(th.NextTokenRequired(), formatProvider));
 
         // There should be no more tokens in this string.
         th.LastTokenRequired();

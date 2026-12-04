@@ -128,26 +128,30 @@ public class Host : IResizeObserverListener
 
         if (_app.AppParams.TryGetValue(InitParamsName, out string initParamsString))
         {
-            foreach (string p in initParamsString.Split(','))
+            ReadOnlySpan<char> initParamsSpan = initParamsString;
+
+            foreach (Range range in initParamsSpan.Split(','))
             {
-                string key;
-                string value;
+                ReadOnlySpan<char> p = initParamsSpan[range];
+
+                ReadOnlySpan<char> key;
+                ReadOnlySpan<char> value;
 
                 int idx = p.IndexOf('=');
                 if (idx > -1)
                 {
-                    key = p.Substring(0, idx).Trim();
-                    value = p.Substring(idx + 1).Trim();
+                    key = p.Slice(0, idx).Trim();
+                    value = p.Slice(idx + 1).Trim();
                 }
                 else
                 {
                     key = p.Trim();
-                    value = string.Empty;
+                    value = [];
                 }
 
-                if (!string.IsNullOrEmpty(key))
+                if (!key.IsEmpty)
                 {
-                    initParams[key] = value;
+                    initParams[new string(key)] = new string(value);
                 }
             }
         }

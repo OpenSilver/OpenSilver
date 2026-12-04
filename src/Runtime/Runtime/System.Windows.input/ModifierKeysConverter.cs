@@ -101,12 +101,12 @@ public class ModifierKeysConverter : TypeConverter
         return FromString(context, culture, stringSource);
     }
 
-    internal static ModifierKeys FromString(ITypeDescriptorContext context, CultureInfo culture, string stringSource)
+    internal static ModifierKeys FromString(ITypeDescriptorContext context, CultureInfo culture, ReadOnlySpan<char> stringSource)
     {
-        string modifiersToken = stringSource.Trim();
+        ReadOnlySpan<char> modifiersToken = stringSource.Trim();
 
         // Empty token means there were no modifiers, exit early
-        if (modifiersToken.Length == 0 || modifiersToken.Equals("None", StringComparison.OrdinalIgnoreCase))
+        if (modifiersToken.IsEmpty || modifiersToken.Equals("None", StringComparison.OrdinalIgnoreCase))
         {
             return ModifierKeys.None;
         }
@@ -114,21 +114,21 @@ public class ModifierKeysConverter : TypeConverter
         // Silverlight uses the default enum converter. To remain compatible, in case there is no + in the source string, we
         // use the default converter to support the comma based syntax ("Alt,Control,Windows" instead of "Alt+Control+Windows"
         // for instance).
-        if (modifiersToken.IndexOfAny(_separator) == -1)
+        if (modifiersToken.IndexOf(_separator) == -1)
         {
-            if (TryParseModifier(modifiersToken.AsSpan(), out ModifierKeys modifier))
+            if (TryParseModifier(modifiersToken, out ModifierKeys modifier))
             {
                 return modifier;
             }
 
-            return (ModifierKeys)SLConverter.ConvertFrom(context, culture, modifiersToken);
+            return (ModifierKeys)SLConverter.ConvertFrom(context, culture, new string(modifiersToken));
         }
 
         ModifierKeys modifiers = ModifierKeys.None;
 
-        foreach (string token in modifiersToken.Split(_separator))
+        foreach (Range range in modifiersToken.Split(_separator))
         {
-            ReadOnlySpan<char> modifier = token.AsSpan().Trim();
+            ReadOnlySpan<char> modifier = modifiersToken[range].Trim();
 
             // This would be a case where we have a token like "Ctrl + " for example,
             // which itself is invalid but we choose to support this malformed behaviour.
@@ -139,7 +139,7 @@ public class ModifierKeysConverter : TypeConverter
 
             if (!TryParseModifier(modifier, out ModifierKeys key))
             {
-                throw new NotSupportedException(string.Format(Strings.Unsupported_Modifier, modifier.ToString()));
+                throw new NotSupportedException(string.Format(Strings.Unsupported_Modifier, new string(modifier)));
             }
 
             modifiers |= key;
@@ -152,13 +152,13 @@ public class ModifierKeysConverter : TypeConverter
     {
         modifier = source switch
         {
-            _ when source.Equals("Ctrl".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Control,
-            _ when source.Equals("Control".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Control,
-            _ when source.Equals("Win".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Windows,
-            _ when source.Equals("Windows".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Windows,
-            _ when source.Equals("Apple".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Apple,
-            _ when source.Equals("Alt".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Alt,
-            _ when source.Equals("Shift".AsSpan(), StringComparison.OrdinalIgnoreCase) => ModifierKeys.Shift,
+            _ when source.Equals("Ctrl", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Control,
+            _ when source.Equals("Control", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Control,
+            _ when source.Equals("Win", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Windows,
+            _ when source.Equals("Windows", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Windows,
+            _ when source.Equals("Apple", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Apple,
+            _ when source.Equals("Alt", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Alt,
+            _ when source.Equals("Shift", StringComparison.OrdinalIgnoreCase) => ModifierKeys.Shift,
             _ => ModifierKeys.None,
         };
 
@@ -261,15 +261,15 @@ public class ModifierKeysConverter : TypeConverter
             // If this is not the first modifier in the span, we prepend a delimiter (e.g. Ctrl -> Ctrl+Alt)
             if (totalLength > 0)
             {
-                "+".AsSpan().CopyTo(modifierSpan.Slice(totalLength));
+                "+".CopyTo(modifierSpan.Slice(totalLength));
                 totalLength++;
             }
 
-            literal.AsSpan().CopyTo(modifierSpan.Slice(totalLength));
+            literal.CopyTo(modifierSpan.Slice(totalLength));
             totalLength += literal.Length;
         }
 
-        return modifierSpan.Slice(0, totalLength).ToString();
+        return new string(modifierSpan.Slice(0, totalLength));
     }
 
     /// <summary>
@@ -289,7 +289,7 @@ public class ModifierKeysConverter : TypeConverter
     private static EnumConverter SLConverter => _slConverter ??= new EnumConverter(typeof(ModifierKeys));
 
     private static EnumConverter _slConverter;
-    private static readonly char[] _separator = ['+'];
+    private const char _separator = '+';
 
     /// <summary>
     /// Specifies all bits of the <see cref="ModifierKeys"/> enum set.

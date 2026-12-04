@@ -17,11 +17,11 @@ using System.Globalization;
 
 namespace OpenSilver.Internal;
 
-internal struct TokenizerHelper
+internal ref struct TokenizerHelper
 {
     private char _quoteChar;
     private char _argSeparator;
-    private string _str;
+    private ReadOnlySpan<char> _str;
     private int _strLen;
     private int _charIndex;
     private int _currentTokenIndex;
@@ -37,7 +37,7 @@ internal struct TokenizerHelper
     /// </summary>
     /// <param name="str"> The string which will be tokenized. </param>
     /// <param name="formatProvider"> The IFormatProvider which controls this tokenization. </param>
-    internal TokenizerHelper(string str, IFormatProvider formatProvider)
+    internal TokenizerHelper(ReadOnlySpan<char> str, IFormatProvider formatProvider)
     {
         char numberSeparator = GetNumericListSeparator(formatProvider);
 
@@ -51,7 +51,7 @@ internal struct TokenizerHelper
     /// <param name="str"> The string to tokenize. </param>
     /// <param name="quoteChar"> The quote char. </param>
     /// <param name="separator"> The list separator. </param>
-    internal TokenizerHelper(string str, char quoteChar, char separator)
+    internal TokenizerHelper(ReadOnlySpan<char> str, char quoteChar, char separator)
     {
         Initialize(str, quoteChar, separator);
     }
@@ -65,10 +65,10 @@ internal struct TokenizerHelper
     /// <param name="str"> The string to tokenize. </param>
     /// <param name="quoteChar"> The quote char. </param>
     /// <param name="separator"> The list separator. </param>
-    private void Initialize(string str, char quoteChar, char separator)
+    private void Initialize(ReadOnlySpan<char> str, char quoteChar, char separator)
     {
         _str = str;
-        _strLen = str == null ? 0 : str.Length;
+        _strLen = str.Length;
         _currentTokenIndex = -1;
         _quoteChar = quoteChar;
         _argSeparator = separator;
@@ -78,7 +78,7 @@ internal struct TokenizerHelper
         // character of the next token.
         while (_charIndex < _strLen)
         {
-            if (!char.IsWhiteSpace(_str, _charIndex))
+            if (!char.IsWhiteSpace(_str[_charIndex]))
             {
                 break;
             }
@@ -87,15 +87,15 @@ internal struct TokenizerHelper
         }
     }
 
-    internal string GetCurrentToken()
+    internal ReadOnlySpan<char> GetCurrentToken()
     {
         // if no current token, return null
         if (_currentTokenIndex < 0)
         {
-            return null;
+            return [];
         }
 
-        return _str.Substring(_currentTokenIndex, _currentTokenLength);
+        return _str.Slice(_currentTokenIndex, _currentTokenLength);
     }
 
     /// <summary>
@@ -105,7 +105,7 @@ internal struct TokenizerHelper
     {
         if (_charIndex != _strLen)
         {
-            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperExtraDataEncountered, _charIndex, _str));
+            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperExtraDataEncountered, _charIndex, new string(_str)));
         }
     }
 
@@ -119,11 +119,11 @@ internal struct TokenizerHelper
     /// Advances to the NextToken, throwing an exception if not present
     /// </summary>
     /// <returns>The next token found</returns>
-    internal string NextTokenRequired()
+    internal ReadOnlySpan<char> NextTokenRequired()
     {
         if (!NextToken(false))
         {
-            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperPrematureStringTermination, _str));
+            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperPrematureStringTermination, new string(_str)));
         }
 
         return GetCurrentToken();
@@ -133,11 +133,11 @@ internal struct TokenizerHelper
     /// Advances to the NextToken, throwing an exception if not present
     /// </summary>
     /// <returns>The next token found</returns>
-    internal string NextTokenRequired(bool allowQuotedToken)
+    internal ReadOnlySpan<char> NextTokenRequired(bool allowQuotedToken)
     {
         if (!NextToken(allowQuotedToken))
         {
-            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperPrematureStringTermination, _str));
+            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperPrematureStringTermination, new string(_str)));
         }
 
         return GetCurrentToken();
@@ -228,7 +228,7 @@ internal struct TokenizerHelper
         // before the ending quote
         if (quoteCount > 0)
         {
-            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperMissingEndQuote, _str));
+            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperMissingEndQuote, new string(_str)));
         }
 
         ScanToNextToken(separator); // move so at the start of the nextToken for next call
@@ -239,7 +239,7 @@ internal struct TokenizerHelper
 
         if (_currentTokenLength < 1)
         {
-            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperEmptyToken, _charIndex, _str));
+            throw new InvalidOperationException(string.Format(Strings.TokenizerHelperEmptyToken, _charIndex, new string(_str)));
         }
 
         return true;
@@ -258,7 +258,7 @@ internal struct TokenizerHelper
             // that the char after the quotes string isn't a char.
             if (currentChar != separator && !char.IsWhiteSpace(currentChar))
             {
-                throw new InvalidOperationException(string.Format(Strings.TokenizerHelperExtraDataEncountered, _charIndex, _str));
+                throw new InvalidOperationException(string.Format(Strings.TokenizerHelperExtraDataEncountered, _charIndex, new string(_str)));
             }
 
             // loop until hit a character that isn't
@@ -277,7 +277,7 @@ internal struct TokenizerHelper
 
                     if (argSepCount > 1)
                     {
-                        throw new InvalidOperationException(string.Format(Strings.TokenizerHelperEmptyToken, _charIndex, _str));
+                        throw new InvalidOperationException(string.Format(Strings.TokenizerHelperEmptyToken, _charIndex, new string(_str)));
                     }
                 }
                 else if (char.IsWhiteSpace(currentChar))
@@ -296,7 +296,7 @@ internal struct TokenizerHelper
 
             if (argSepCount > 0 && _charIndex >= _strLen)
             {
-                throw new InvalidOperationException(string.Format(Strings.TokenizerHelperEmptyToken, _charIndex, _str));
+                throw new InvalidOperationException(string.Format(Strings.TokenizerHelperEmptyToken, _charIndex, new string(_str)));
             }
         }
     }

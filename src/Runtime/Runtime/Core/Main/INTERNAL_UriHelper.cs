@@ -85,7 +85,7 @@ namespace CSHTML5.Internal
 
         private static string ConvertComponentUri(string uri)
         {
-            string assemblyName = AppResourcesManager.ExtractAssemblyNameFromComponentUri(uri).ToLowerInvariant();
+            string assemblyName = new string(AppResourcesManager.ExtractAssemblyNameFromComponentUri(uri)).ToLowerInvariant();
             string partName = AppResourcesManager.ExtractResourcePartFromComponentUri(uri).ToLowerInvariant();
 
             return $"{OutputResourcesPath}{assemblyName}/{partName}";
@@ -129,7 +129,7 @@ namespace CSHTML5.Internal
         private static string ConvertFromRelativePath(string uri, UIElement relativeTo)
         {
             // ~ means we do not want to attempt to resolve the path based on the xaml context.
-            if (uri.StartsWith("~", StringComparison.Ordinal))
+            if (uri.StartsWith('~'))
             {
                 return uri.Substring(1);
             }
@@ -141,7 +141,7 @@ namespace CSHTML5.Internal
 
             // Note: the "XamlSourcePath" is always in the following format: AssemblyName\Folder1\Folder2\FileName.xaml
 
-            int index1 = xamlSourcePath.AsSpan().LastIndexOfAny('/', '\\');
+            int index1 = xamlSourcePath.LastIndexOfAny('/', '\\');
             if (index1 == -1)
             {
                 throw InvalidUriException(uri);
@@ -151,32 +151,32 @@ namespace CSHTML5.Internal
             ReadOnlySpan<char> basePath = xamlSourcePath.AsSpan(0, index1);
             ReadOnlySpan<char> xamlFilePath;
 
-            string assemblyName;
+            ReadOnlySpan<char> assemblyName;
 
             int index2 = basePath.IndexOfAny('\\', '/');
             if (index2 != -1)
             {
-                assemblyName = basePath.Slice(0, index2).ToString();
+                assemblyName = basePath.Slice(0, index2);
                 xamlFilePath = basePath.Slice(index2 + 1);
             }
             else
             {
-                assemblyName = basePath.ToString();
-                xamlFilePath = ReadOnlySpan<char>.Empty;
+                assemblyName = basePath;
+                xamlFilePath = [];
             }
 
             // If the Uri starts with "/", it means that it refers to the root of the assembly,
             // otherwise it is relative to the XAML where it is used (if any):
-            if (uri.StartsWith("/") || uri.StartsWith("\\"))
+            if (uri.StartsWith('/') || uri.StartsWith('\\'))
             {
-                return ConvertComponentUri($"/{assemblyName}{AppResourcesManager.Component}{uri.Substring(1)}");
+                return ConvertComponentUri($"/{assemblyName}{AppResourcesManager.Component}{uri.AsSpan(1)}");
             }
 
             //================
             // The path is relative to the XAML where it is used (if any)
             //================
 
-            ReadOnlySpan<char> path = uri.AsSpan();
+            ReadOnlySpan<char> path = uri;
 
             // Handle ".." in a way that, if we reach the root, we ignore any additional ".." (this is the same behavior as in Silverlight)
             while (StartsWithCollapseSeparator(path))
@@ -192,14 +192,14 @@ namespace CSHTML5.Internal
                 }
                 else
                 {
-                    xamlFilePath = ReadOnlySpan<char>.Empty;
+                    xamlFilePath = [];
                 }
             }
 
-            string separator = (path.StartsWith("/".AsSpan()) || path.StartsWith("\\".AsSpan())) ? string.Empty : "/";
+            string separator = (path.StartsWith('/') || path.StartsWith('\\')) ? string.Empty : "/";
 
             // Merge the path of the .XAML file with the relative URI specified as parameter of this method:
-            return ConvertComponentUri($"/{assemblyName}{AppResourcesManager.Component}{xamlFilePath.ToString()}{separator}{path.ToString()}");
+            return ConvertComponentUri($"/{assemblyName}{AppResourcesManager.Component}{xamlFilePath}{separator}{path}");
 
             static bool TryGetLocationOfXamlFile(UIElement element, out string xamlSourcePath)
             {
@@ -234,7 +234,7 @@ namespace CSHTML5.Internal
             {
                 return new Exception(
                     @"Unless you specify the URI in XAML, the current version only supports absolute URIs that start with http:// or https:// or that are in the form of ""/AssemblyName;component/Folder/FileName"" or ""ms-appx:///AssemblyName/Folder/FileName"""
-                    + (!uri.Contains(":") ? @" - Try adding ""ms-appx:///YourAssemblyName/"" to the beginning of your path." : string.Empty));
+                    + (!uri.Contains(':') ? @" - Try adding ""ms-appx:///YourAssemblyName/"" to the beginning of your path." : string.Empty));
             }
         }
 
@@ -244,29 +244,29 @@ namespace CSHTML5.Internal
             {
                 return new Uri(uriString, UriKind.Absolute);
             }
-            else if (uriString.StartsWith("/"))
+            else if (uriString.StartsWith('/'))
             {
                 string originalString = GetDocumentURI();
                 int firstIndexOfSlashAfterNameOfDomain = -1;
                 string httpPrefix = string.Empty;
-                string nameOfDomain = originalString;
+                ReadOnlySpan<char> nameOfDomain = originalString;
                 if (AppResourcesManager.IsHttpsUri(originalString))
                 {
                     httpPrefix = AppResourcesManager.Https;
-                    nameOfDomain = nameOfDomain.Substring(AppResourcesManager.Https.Length);
+                    nameOfDomain = nameOfDomain.Slice(AppResourcesManager.Https.Length);
                     firstIndexOfSlashAfterNameOfDomain = nameOfDomain.IndexOf('/');
                 }
                 else if (AppResourcesManager.IsHttpUri(originalString))
                 {
                     httpPrefix = AppResourcesManager.Http;
-                    nameOfDomain = nameOfDomain.Substring(AppResourcesManager.Http.Length);
+                    nameOfDomain = nameOfDomain.Slice(AppResourcesManager.Http.Length);
                     firstIndexOfSlashAfterNameOfDomain = nameOfDomain.IndexOf('/');
                 }
                 if (firstIndexOfSlashAfterNameOfDomain > -1)
                 {
-                    nameOfDomain = nameOfDomain.Substring(0, firstIndexOfSlashAfterNameOfDomain);
+                    nameOfDomain = nameOfDomain.Slice(0, firstIndexOfSlashAfterNameOfDomain);
                 }
-                return new Uri(httpPrefix + nameOfDomain + uriString, UriKind.Absolute);
+                return new Uri($"{httpPrefix}{nameOfDomain}{uriString}", UriKind.Absolute);
             }
             else
             {
@@ -276,16 +276,16 @@ namespace CSHTML5.Internal
                 {
                     if (AppResourcesManager.IsHttpsUri(originalString) || AppResourcesManager.IsHttpUri(originalString))
                     {
-                        return new Uri(originalString + "/" + uriString, UriKind.Absolute);
+                        return new Uri($"{originalString}/{uriString}", UriKind.Absolute);
                     }
                     else
                     {
-                        return new Uri(originalString.Substring(0, lastIndexOfSlash + 1) + uriString, UriKind.Absolute);
+                        return new Uri($"{originalString.AsSpan(0, lastIndexOfSlash + 1)}{uriString}", UriKind.Absolute);
                     }
                 }
                 else
                 {
-                    throw new Exception("Can't create an absolute URI with relative URI : " + uriString);
+                    throw new Exception($"Can't create an absolute URI with relative URI : {uriString}");
                 }
             }
         }

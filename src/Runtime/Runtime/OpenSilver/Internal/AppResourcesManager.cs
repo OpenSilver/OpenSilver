@@ -33,12 +33,12 @@ internal static class AppResourcesManager
     private static readonly Uri _httpBaseUri = new("http://foo/");
     private static Dictionary<string, AssemblyResourceManager> _resourceManagers;
 
-    private static Dictionary<string, AssemblyResourceManager> ResourceManagers
+    private static Dictionary<string, AssemblyResourceManager>.AlternateLookup<ReadOnlySpan<char>> ResourceManagers
     {
         get
         {
             EnsureAssembliesLoaded();
-            return _resourceManagers;
+            return _resourceManagers.GetAlternateLookup<ReadOnlySpan<char>>();
         }
     }
 
@@ -46,7 +46,7 @@ internal static class AppResourcesManager
     {
         if (TryResolveUri(uri, out string resolvedUri))
         {
-            string assemblyName = ExtractAssemblyNameFromComponentUri(resolvedUri);
+            ReadOnlySpan<char> assemblyName = ExtractAssemblyNameFromComponentUri(resolvedUri);
             if (ResourceManagers.TryGetValue(assemblyName, out AssemblyResourceManager resourceManager))
             {
                 string resourcePart = ExtractResourcePartFromComponentUri(resolvedUri);
@@ -120,16 +120,16 @@ internal static class AppResourcesManager
         int index = uri.IndexOf(';');
         if (index > -1)
         {
-            return uri.AsSpan(index).StartsWith(Component.AsSpan(), StringComparison.OrdinalIgnoreCase);
+            return uri.AsSpan(index).StartsWith(Component, StringComparison.OrdinalIgnoreCase);
         }
 
         return false;
     }
 
-    internal static string ExtractAssemblyNameFromComponentUri(string uri)
+    internal static ReadOnlySpan<char> ExtractAssemblyNameFromComponentUri(string uri)
     {
         int offset = uri[0] == '/' ? 1 : 0;
-        return uri.Substring(offset, uri.IndexOf(';') - offset);
+        return uri.AsSpan(offset, uri.IndexOf(';') - offset);
     }
 
     internal static string ExtractResourcePartFromComponentUri(string uri)
@@ -150,9 +150,10 @@ internal static class AppResourcesManager
         int index = chars.IndexOfAny('/', '\\');
         if (index > -1)
         {
-            assemblyName = chars.Slice(0, index).ToString();
-            if (ResourceManagers.ContainsKey(assemblyName))
+            ReadOnlySpan<char> name = chars.Slice(0, index);
+            if (ResourceManagers.ContainsKey(name))
             {
+                assemblyName = new string(name);
                 resourcePart = FormatResourcePart(chars.Slice(index + 1).ToString());
                 return;
             }
@@ -171,9 +172,10 @@ internal static class AppResourcesManager
         int index = chars.IndexOfAny('/', '\\');
         if (index > -1)
         {
-            assemblyName = chars.Slice(0, index).ToString();
-            if (ResourceManagers.ContainsKey(assemblyName))
+            ReadOnlySpan<char> name = chars.Slice(0, index);
+            if (ResourceManagers.ContainsKey(name))
             {
+                assemblyName = new string(name);
                 resourcePart = FormatResourcePart(chars.Slice(index + 1).ToString());
                 return;
             }

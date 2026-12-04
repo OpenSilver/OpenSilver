@@ -87,23 +87,23 @@ public struct Matrix : IFormattable
 
         Matrix value;
 
-        string firstToken = th.NextTokenRequired();
+        ReadOnlySpan<char> firstToken = th.NextTokenRequired();
 
         // The token will already have had whitespace trimmed so we can do a
         // simple string compare.
-        if (firstToken == "Identity")
+        if (firstToken.Equals("Identity", StringComparison.Ordinal))
         {
             value = Identity;
         }
         else
         {
             value = new Matrix(
-                Convert.ToDouble(firstToken, formatProvider),
-                Convert.ToDouble(th.NextTokenRequired(), formatProvider),
-                Convert.ToDouble(th.NextTokenRequired(), formatProvider),
-                Convert.ToDouble(th.NextTokenRequired(), formatProvider),
-                Convert.ToDouble(th.NextTokenRequired(), formatProvider),
-                Convert.ToDouble(th.NextTokenRequired(), formatProvider));
+                double.Parse(firstToken, formatProvider),
+                double.Parse(th.NextTokenRequired(), formatProvider),
+                double.Parse(th.NextTokenRequired(), formatProvider),
+                double.Parse(th.NextTokenRequired(), formatProvider),
+                double.Parse(th.NextTokenRequired(), formatProvider),
+                double.Parse(th.NextTokenRequired(), formatProvider));
         }
 
         // There should be no more tokens in this string.

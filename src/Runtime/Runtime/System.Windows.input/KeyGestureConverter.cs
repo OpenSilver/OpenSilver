@@ -101,30 +101,28 @@ public class KeyGestureConverter : TypeConverter
         throw GetConvertFromException(source);
     }
 
-    internal static KeyGesture FromString(ITypeDescriptorContext context, CultureInfo culture, string source)
+    internal static KeyGesture FromString(ITypeDescriptorContext context, CultureInfo culture, ReadOnlySpan<char> source)
     {
-        Debug.Assert(source is not null);
-
-        string fullName = source.Trim();
-        if (fullName.Length == 0)
+        ReadOnlySpan<char> fullName = source.Trim();
+        if (fullName.IsEmpty)
         {
             return new KeyGesture(Key.None);
         }
 
-        string keyToken;
-        string modifiersToken;
-        string displayString;
+        ReadOnlySpan<char> keyToken;
+        ReadOnlySpan<char> modifiersToken;
+        ReadOnlySpan<char> displayString;
 
         // break apart display string
         int index = fullName.IndexOf(DISPLAYSTRING_SEPARATOR);
         if (index >= 0)
         {
-            displayString = fullName.Substring(index + 1).Trim();
-            fullName = fullName.Substring(0, index).Trim();
+            displayString = fullName.Slice(index + 1).Trim();
+            fullName = fullName.Slice(0, index).Trim();
         }
         else
         {
-            displayString = string.Empty;
+            displayString = [];
         }
 
         // break apart key and modifiers
@@ -132,18 +130,18 @@ public class KeyGestureConverter : TypeConverter
         if (index >= 0)
         {
             // modifiers exists
-            modifiersToken = fullName.Substring(0, index);
-            keyToken = fullName.Substring(index + 1);
+            modifiersToken = fullName.Slice(0, index);
+            keyToken = fullName.Slice(index + 1);
         }
         else
         {
-            modifiersToken = string.Empty;
+            modifiersToken = [];
             keyToken = fullName;
         }
 
         Key resultkey = KeyConverter.GetKeyFromString(keyToken);
         ModifierKeys modifiers = ModifierKeysConverter.FromString(context, culture, modifiersToken);
-        return new KeyGesture(resultkey, modifiers, displayString);
+        return new KeyGesture(resultkey, modifiers, new string(displayString));
     }
 
     /// <summary>

@@ -57,9 +57,7 @@ namespace System.Windows.Media
         {
             if (o is FontFamily ff)
             {
-                return ReferenceEquals(this, ff) ||
-                    (Source is not null && ff.Source is not null &&
-                     string.Equals(Source, ff.Source, StringComparison.OrdinalIgnoreCase));
+                return ReferenceEquals(this, ff) || string.Equals(Source, ff.Source, StringComparison.OrdinalIgnoreCase);
             }
 
             return false;
@@ -71,7 +69,15 @@ namespace System.Windows.Media
         /// <returns>
         /// An integer hash value.
         /// </returns>
-        public override int GetHashCode() => Source?.ToLower().GetHashCode() ?? base.GetHashCode();
+        public override int GetHashCode()
+        {
+            if (Source is null)
+            {
+                return base.GetHashCode();
+            }
+
+            return string.GetHashCode(Source, StringComparison.OrdinalIgnoreCase);
+        }
 
         /// <summary>
         /// Returns a string representation of this <see cref="FontFamily"/>.

@@ -323,11 +323,11 @@ internal static partial class Parsers
             }
             else
             {
-                string subString = this._pathString.Substring(start, this._curIndex - start);
+                ReadOnlySpan<char> subString = this._pathString.AsSpan(start, this._curIndex - start);
 
                 try
                 {
-                    return Convert.ToDouble(subString, this._formatProvider);
+                    return double.Parse(subString, this._formatProvider);
                 }
                 catch (FormatException except)
                 {

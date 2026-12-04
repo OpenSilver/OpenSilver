@@ -67,19 +67,19 @@ public struct Size : IFormattable
 
         Size size;
 
-        string firstToken = th.NextTokenRequired();
+        ReadOnlySpan<char> firstToken = th.NextTokenRequired();
 
         // The token will already have had whitespace trimmed so we can do a
         // simple string compare.
-        if (firstToken == "Empty")
+        if (firstToken.Equals("Empty", StringComparison.Ordinal))
         {
             size = Empty;
         }
         else
         {
             size = new Size(
-                Convert.ToDouble(firstToken, formatProvider),
-                Convert.ToDouble(th.NextTokenRequired(), formatProvider));
+                double.Parse(firstToken, formatProvider),
+                double.Parse(th.NextTokenRequired(), formatProvider));
         }
 
         // There should be no more tokens in this string.

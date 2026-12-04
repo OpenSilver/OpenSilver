@@ -79,8 +79,8 @@ namespace System.Windows.Media
             while (th.NextToken())
             {
                 var value = new Point(
-                    Convert.ToDouble(th.GetCurrentToken(), formatProvider),
-                    Convert.ToDouble(th.NextTokenRequired(), formatProvider));
+                    double.Parse(th.GetCurrentToken(), formatProvider),
+                    double.Parse(th.NextTokenRequired(), formatProvider));
 
                 collection.Add(value);
             }

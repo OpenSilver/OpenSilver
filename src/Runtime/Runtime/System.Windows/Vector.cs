@@ -261,8 +261,8 @@ public struct Vector : IFormattable
         var th = new TokenizerHelper(source, formatProvider);
 
         var vector = new Vector(
-            Convert.ToDouble(th.NextTokenRequired(), formatProvider),
-            Convert.ToDouble(th.NextTokenRequired(), formatProvider));
+            double.Parse(th.NextTokenRequired(), formatProvider),
+            double.Parse(th.NextTokenRequired(), formatProvider));
 
         // There should be no more tokens in this string.
         th.LastTokenRequired();

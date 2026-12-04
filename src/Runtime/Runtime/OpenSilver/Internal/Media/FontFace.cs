@@ -135,7 +135,7 @@ internal sealed class FontFace
         // Note: if the path does not contain the character '.', then it means that there is no
         // specified file. It is therefore a default font or thet path to a folder containing
         // fonts, which we cannot handle so we simply return the font as is.
-        if (fontPath.IndexOf('.') == -1)
+        if (!fontPath.Contains('.'))
         {
             if (fontPath == "portable user interface")
             {
@@ -162,7 +162,7 @@ internal sealed class FontFace
 
         // Get a path that will lead to the position of the file
         string relativeFontPath = INTERNAL_UriHelper.ConvertToHtml5Path(fontUrl, null);
-        if (relativeFontPath.StartsWith("/"))
+        if (relativeFontPath.StartsWith('/'))
         {
             relativeFontPath = relativeFontPath.Substring(1);
         }

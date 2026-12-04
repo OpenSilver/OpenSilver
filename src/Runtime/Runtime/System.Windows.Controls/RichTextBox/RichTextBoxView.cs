@@ -134,8 +134,8 @@ internal sealed class RichTextBoxView : TextViewBase
             $"osjs.richTextViewManager.measureView('{OuterDiv.Uid}', {maxWidth.ToInvariantString()}, {maxHeight.ToInvariantString()})");
 
         int i = size.IndexOf('|');
-        string w = size.Substring(0, i);
-        string h = size.Substring(i + 1);
+        ReadOnlySpan<char> w = size.AsSpan(0, i);
+        ReadOnlySpan<char> h = size.AsSpan(i + 1);
         if (double.TryParse(w, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double width) &&
             double.TryParse(h, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out double height))
         {
@@ -265,7 +265,7 @@ internal sealed class RichTextBoxView : TextViewBase
             return format switch
             {
                 { Length: > 2 } when double.TryParse(
-                    format.Substring(0, format.Length - 2), // Remove 'px'
+                    format.AsSpan(0, format.Length - 2), // Remove 'px'
                     NumberStyles.Float | NumberStyles.AllowThousands,
                     CultureInfo.InvariantCulture,
                     out double fontSize) => fontSize,
@@ -288,7 +288,7 @@ internal sealed class RichTextBoxView : TextViewBase
             {
                 "normal" => 0,
                 { Length: > 2 } when double.TryParse(
-                    format.Substring(0, format.Length - 2), // Remove 'em'
+                    format.AsSpan(0, format.Length - 2), // Remove 'em'
                     NumberStyles.Float | NumberStyles.AllowThousands,
                     CultureInfo.InvariantCulture,
                     out double cSpacing) => (int)(1000 * cSpacing),
@@ -302,7 +302,7 @@ internal sealed class RichTextBoxView : TextViewBase
             {
                 "normal" => 0.0,
                 { Length: > 2 } when double.TryParse(
-                    format.Substring(0, format.Length - 2), // Remove 'px'
+                    format.AsSpan(0, format.Length - 2), // Remove 'px'
                     NumberStyles.Float | NumberStyles.AllowThousands,
                     CultureInfo.InvariantCulture,
                     out double lineHeight) => lineHeight,
@@ -537,7 +537,7 @@ internal sealed class RichTextBoxView : TextViewBase
         {
             "normal" => "0",
             { Length: > 2 } when double.TryParse(
-                format.CharacterSpacing.Substring(0, format.CharacterSpacing.Length - 2), // Remove 'em'
+                format.CharacterSpacing.AsSpan(0, format.CharacterSpacing.Length - 2), // Remove 'em'
                 NumberStyles.Float | NumberStyles.AllowThousands,
                 CultureInfo.InvariantCulture,
                 out double cSpacing) => ((int)(1000 * cSpacing)).ToInvariantString(),
@@ -570,27 +570,52 @@ internal sealed class RichTextBoxView : TextViewBase
     {
         if (cssColor.StartsWith("rgb("))
         {
-            string[] rgb = cssColor.Substring(4, cssColor.Length - 5).Split([','], StringSplitOptions.RemoveEmptyEntries);
-            if (rgb.Length == 3)
+            ReadOnlySpan<char> chars = cssColor.AsSpan(4, cssColor.Length - 5);
+            var enumerator = chars.Split(',');
+
+            Span<byte> rgb = stackalloc byte[3];
+
+            int i = 0;
+            while (enumerator.MoveNext())
             {
-                color = Color.FromRgb(
-                    byte.Parse(rgb[0], CultureInfo.InvariantCulture),
-                    byte.Parse(rgb[1], CultureInfo.InvariantCulture),
-                    byte.Parse(rgb[2], CultureInfo.InvariantCulture));
-                return true;
+                rgb[i++] = byte.Parse(chars[enumerator.Current], CultureInfo.InvariantCulture);
+
+                if (i == 3)
+                {
+                    if (enumerator.MoveNext())
+                    {
+                        break;
+                    }
+
+                    color = Color.FromRgb(rgb[0], rgb[1], rgb[2]);
+                    return true;
+                }
             }
         }
         else if (cssColor.StartsWith("rgba("))
         {
-            string[] rgba = cssColor.Substring(5, cssColor.Length - 6).Split([','], StringSplitOptions.RemoveEmptyEntries);
-            if (rgba.Length == 4)
+            ReadOnlySpan<char> chars = cssColor.AsSpan(5, cssColor.Length - 6);
+            var enumerator = chars.Split(',');
+
+            Span<byte> rgba = stackalloc byte[4];
+
+            int i = 0;
+            while (enumerator.MoveNext())
             {
-                color = Color.FromArgb(
-                    (byte)(255 * double.Parse(rgba[3], CultureInfo.InvariantCulture)),
-                    byte.Parse(rgba[0], CultureInfo.InvariantCulture),
-                    byte.Parse(rgba[1], CultureInfo.InvariantCulture),
-                    byte.Parse(rgba[2], CultureInfo.InvariantCulture));
-                return true;
+                rgba[i++] = byte.Parse(chars[enumerator.Current], CultureInfo.InvariantCulture);
+
+                if (i == 3 && enumerator.MoveNext())
+                {
+                    rgba[3] = (byte)(255 * double.Parse(chars[enumerator.Current], CultureInfo.InvariantCulture));
+
+                    if (enumerator.MoveNext())
+                    {
+                        break;
+                    }
+
+                    color = Color.FromArgb(rgba[3], rgba[0], rgba[1], rgba[2]);
+                    return true;
+                }
             }
         }
 

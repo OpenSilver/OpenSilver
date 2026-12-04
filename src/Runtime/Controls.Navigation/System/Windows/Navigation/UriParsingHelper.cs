@@ -207,7 +207,7 @@ namespace System.Windows.Navigation
 
             int index = str.IndexOf(PathSeparator[0], startIndex);
 
-            if ((index > 0) && str.Substring(startIndex, index - startIndex).EndsWith(ComponentDelimiterWithoutSlash, StringComparison.OrdinalIgnoreCase))
+            if ((index > 0) && str.AsSpan(startIndex, index - startIndex).EndsWith(ComponentDelimiterWithoutSlash, StringComparison.OrdinalIgnoreCase))
             {
                 return true;
             }

@@ -215,7 +215,7 @@ internal static class TypeHelper
             return null;
         }
 
-        string stringIndex = propertyPath.Substring(1, propertyPath.Length - 2);
+        ReadOnlySpan<char> stringIndex = propertyPath.AsSpan(1, propertyPath.Length - 2);
         if (stringIndex.IndexOf(IndexParameterSeparator) != -1)
         {
             // Return null if there are multiple parameters specified for this indexer (e.g. "[a,b]").
@@ -258,7 +258,7 @@ internal static class TypeHelper
                     if (parameterInfos[0].ParameterType == typeof(string))
                     {
                         indexer = propertyInfo;
-                        index = [stringIndex];
+                        index = [new string(stringIndex)];
                     }
                 }
             }

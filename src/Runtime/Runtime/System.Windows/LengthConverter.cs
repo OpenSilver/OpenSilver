@@ -146,9 +146,9 @@ public class LengthConverter : TypeConverter
     }
 
     // Parse a Length from a string given the CultureInfo.
-    internal static double FromString(string s, CultureInfo cultureInfo)
+    internal static double FromString(ReadOnlySpan<char> s, CultureInfo cultureInfo)
     {
-        string valueString = s.Trim();
+        ReadOnlySpan<char> valueString = s.Trim();
 
         //Auto is represented and Double.NaN
         //properties that do not want Auto and NaN to be in their ligit values,
@@ -158,9 +158,9 @@ public class LengthConverter : TypeConverter
             return double.NaN;
         }
 
-        (string length, double unitFactor) = ParseLength(valueString);
+        ReadOnlySpan<char> length = ParseLength(valueString, out double unitFactor);
 
-        if (string.IsNullOrEmpty(length))
+        if (length.IsEmpty)
         {
             return 0;
         }
@@ -168,32 +168,37 @@ public class LengthConverter : TypeConverter
         return ParseDouble(length, cultureInfo) * unitFactor;
     }
 
-    private static (string Length, double UnitFactor) ParseLength(string value)
+    private static ReadOnlySpan<char> ParseLength(ReadOnlySpan<char> value, out double unitFactor)
     {
         if (value.EndsWith("px", StringComparison.OrdinalIgnoreCase))
         {
-            return (value.Substring(0, value.Length - 2), 1.0);
+            unitFactor = 1.0;
+            return value.Slice(0, value.Length - 2);
         }
 
         if (value.EndsWith("in", StringComparison.OrdinalIgnoreCase))
         {
-            return (value.Substring(0, value.Length - 2), 96.0);
+            unitFactor = 96.0;
+            return value.Slice(0, value.Length - 2);
         }
 
         if (value.EndsWith("cm", StringComparison.OrdinalIgnoreCase))
         {
-            return (value.Substring(0, value.Length - 2), 96.0 / 2.54);
+            unitFactor = 96.0 / 2.54;
+            return value.Slice(0, value.Length - 2);
         }
 
         if (value.EndsWith("pt", StringComparison.OrdinalIgnoreCase))
         {
-            return (value.Substring(0, value.Length - 2), 96.0 / 72.0);
+            unitFactor = 96.0 / 72.0;
+            return value.Slice(0, value.Length - 2);
         }
 
-        return (value, 1.0);
+        unitFactor = 1.0;
+        return value;
     }
 
-    private static double ParseDouble(string value, CultureInfo cultureInfo)
+    private static double ParseDouble(ReadOnlySpan<char> value, CultureInfo cultureInfo)
     {
         // FormatException errors thrown by Convert.ToDouble are pretty uninformative.
         // Throw a more meaningful error in this case that tells that we were attempting
@@ -204,7 +209,7 @@ public class LengthConverter : TypeConverter
         }
         catch (FormatException)
         {
-            throw new FormatException(string.Format(Strings.LengthFormatError, value));
+            throw new FormatException(string.Format(Strings.LengthFormatError, new string(value)));
         }
     }
 }

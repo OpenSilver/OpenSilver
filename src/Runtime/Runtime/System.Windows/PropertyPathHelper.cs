@@ -11,58 +11,52 @@
 *  
 \*====================================================================================*/
 
-using System;
 using System.Reflection;
 
-namespace System.Windows
-{
-    internal static class PropertyPathHelper
-    {
-        public static object AccessValueByApplyingPropertyPathIfAny(object item, string path)
-        {
-            if (!String.IsNullOrWhiteSpace(path))
-            {
-                //we need to get through the path and find the property that contains the value.
-                string[] splittedPath = path.Split('.');
-                object currentItem = item;
-                for (int i = 0; i < splittedPath.Length; ++i)
-                {
-                    if (currentItem == null)
-                    {
-                        return DependencyProperty.UnsetValue;
-                    }
+namespace System.Windows;
 
-                    Type type = currentItem.GetType();
-                    var memberArray = type.GetMember(splittedPath[i]);
-                    if (memberArray != null && memberArray.Length > 0)
-                    {
-                        if (memberArray[0] is FieldInfo)
-                        {
-                            FieldInfo info = (FieldInfo)memberArray[0];
-                            currentItem = info.GetValue(currentItem);
-                        }
-                        else if (memberArray[0] is PropertyInfo)
-                        {
-                            PropertyInfo info = (PropertyInfo)memberArray[0];
-                            currentItem = info.GetValue(currentItem);
-                        }
-                        else
-                        {
-                            return ""; //we are not supposed to go through another type of member
-                        }
-                    }
-                    else
-                    {
-                        return ""; //the path cannot be followed until the end
-                    }
-                }
-                return currentItem;
+internal static class PropertyPathHelper
+{
+    public static object AccessValueByApplyingPropertyPathIfAny(object item, string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return item;
+        }
+
+        object currentItem = item;
+
+        // we need to get through the path and find the property that contains the value.
+        foreach (Range range in path.AsSpan().Split('.'))
+        {
+            if (currentItem is null)
+            {
+                return DependencyProperty.UnsetValue;
             }
 
-            else
+            Type type = currentItem.GetType();
+            var memberArray = type.GetMember(path[range]);
+
+            if (memberArray is null || memberArray.Length == 0)
             {
-                return item;
+                return string.Empty; // the path cannot be followed until the end
+            }
+
+            switch (memberArray[0])
+            {
+                case FieldInfo field:
+                    currentItem = field.GetValue(currentItem);
+                    break;
+
+                case PropertyInfo property:
+                    currentItem = property.GetValue(currentItem);
+                    break;
+
+                default:
+                    return string.Empty; // we are not supposed to go through another type of member
             }
         }
+
+        return currentItem;
     }
 }

@@ -783,7 +783,7 @@ namespace System.Windows.Controls
                     paragraph.LineHeight = 0.0;
                 }
                 else if (format.LineHeight.EndsWith("px") && double.TryParse(
-                    format.LineHeight.Substring(0, format.LineHeight.Length - 2),
+                    format.LineHeight.AsSpan(0, format.LineHeight.Length - 2),
                     NumberStyles.Float | NumberStyles.AllowThousands,
                     CultureInfo.InvariantCulture,
                     out double lineHeight))
@@ -839,7 +839,7 @@ namespace System.Windows.Controls
                 if (!string.IsNullOrEmpty(format.FontSize))
                 {
                     if (format.FontSize.EndsWith("px") && double.TryParse(
-                        format.FontSize.Substring(0, format.FontSize.Length - 2),
+                        format.FontSize.AsSpan(0, format.FontSize.Length - 2),
                         NumberStyles.Float | NumberStyles.AllowThousands,
                         CultureInfo.InvariantCulture,
                         out double fontSize))
@@ -863,7 +863,7 @@ namespace System.Windows.Controls
                         run.CharacterSpacing = 0;
                     }
                     else if (format.CharacterSpacing.EndsWith("em") && double.TryParse(
-                        format.CharacterSpacing.Substring(0, format.CharacterSpacing.Length - 2),
+                        format.CharacterSpacing.AsSpan(0, format.CharacterSpacing.Length - 2),
                         NumberStyles.Float | NumberStyles.AllowThousands,
                         CultureInfo.InvariantCulture,
                         out double spacing))

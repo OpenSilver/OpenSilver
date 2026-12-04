@@ -52,8 +52,8 @@ internal sealed class TextMeasurementService
         if (index > -1)
         {
             return new Size(
-                double.Parse(strTextSize.Substring(0, index), CultureInfo.InvariantCulture),
-                double.Parse(strTextSize.Substring(index + 1), CultureInfo.InvariantCulture));
+                double.Parse(strTextSize.AsSpan(0, index), CultureInfo.InvariantCulture),
+                double.Parse(strTextSize.AsSpan(index + 1), CultureInfo.InvariantCulture));
         }
         return new Size(0, 0);
     }
@@ -74,8 +74,8 @@ internal sealed class TextMeasurementService
         if (index > -1)
         {
             return new Size(
-                double.Parse(size.Substring(0, index), CultureInfo.InvariantCulture),
-                double.Parse(size.Substring(index + 1), CultureInfo.InvariantCulture));
+                double.Parse(size.AsSpan(0, index), CultureInfo.InvariantCulture),
+                double.Parse(size.AsSpan(index + 1), CultureInfo.InvariantCulture));
         }
         return new Size(0, 0);
 
