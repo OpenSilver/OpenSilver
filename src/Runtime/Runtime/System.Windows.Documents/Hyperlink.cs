@@ -161,14 +161,18 @@ public sealed class Hyperlink : Span, ICommandSource
                 {
                     const string MouseOverForegroundVariable = "--mouse-over-color";
 
-                    Hyperlink hyperlink = (Hyperlink)d;
-                    string color = (Brush)newValue switch
-                    {
-                        SolidColorBrush solidColorBrush => solidColorBrush.ToHtmlString(),
-                        _ => string.Empty,
-                    };
+                    var hyperlink = (Hyperlink)d;
 
-                    hyperlink.OuterDiv.SetCssStyleProperty(MouseOverForegroundVariable, color);
+                    switch (newValue)
+                    {
+                        case SolidColorBrush scb:
+                            hyperlink.OuterDiv.SetCssStyleProperty(MouseOverForegroundVariable, CSS.HexColor(scb));
+                            break;
+
+                        default:
+                            hyperlink.OuterDiv.SetCssStyleProperty(MouseOverForegroundVariable, string.Empty);
+                            break;
+                    }
                 },
             });
 
@@ -325,9 +329,7 @@ public sealed class Hyperlink : Span, ICommandSource
 
     private static void NavigateNative(Uri navigateUri, string target)
     {
-        string sUri = OpenSilver.Interop.GetVariableStringForJS(navigateUri.ToString());
-        string sTarget = OpenSilver.Interop.GetVariableStringForJS(target);
-        OpenSilver.Interop.ExecuteJavaScriptVoid($"window.open({sUri}, {sTarget})");
+        OpenSilver.Interop.ExecuteJavaScriptVoid($"window.open(\"{JS.Escape(navigateUri.ToString())}\", \"{JS.Escape(target)}\")");
     }
 
     private static bool TryInternalNavigate(DependencyObject d, Uri navigateUri, string target)

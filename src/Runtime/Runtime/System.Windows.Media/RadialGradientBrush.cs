@@ -11,14 +11,15 @@
 *  
 \*====================================================================================*/
 
-using System.Linq;
-using System.Threading.Tasks;
-using System.Windows.Shapes;
 using CSHTML5.Internal;
 using OpenSilver;
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Media;
 using OpenSilver.Internal.Media.Animation;
+using System.Threading.Tasks;
+using System.Windows.Shapes;
+using Stop = (double Offset, System.Windows.Media.Color Color);
 
 namespace System.Windows.Media
 {
@@ -174,39 +175,27 @@ namespace System.Windows.Media
 
         RadialGradientBrush ICloneOnAnimation<RadialGradientBrush>.Clone() => new RadialGradientBrush(this);
 
-        internal override ValueTask<string> GetDataStringAsync(UIElement parent) => new(ToHtmlString(parent));
+        internal override ValueTask<string> GetDataStringAsync(UIElement parent) => new(CSS.Gradient(this, parent).ToString(512));
 
         internal override ISvgBrush GetSvgElement(Shape shape) => new SvgRadialGradient(shape, this);
 
-        private string GetGradientStopsString()
+        internal override void Write(JSBufferWriter writer, DependencyObject parent)
         {
-            return string.Join(", ",
-                GradientStops
-                .GetSortedCollection()
-                .Select(gs => $"{gs.Color.ToHtmlString(Opacity)} {(gs.Offset * 100).ToInvariantString()}%"));
-        }
-
-        internal string ToHtmlString(DependencyObject parent)
-        {
-            // background-image: radial-gradient(50% 50% at 50% 100%,
-            // blue 0%, white 10%, purple 20%, purple 99%, black 100%);
-            string stops = GetGradientStopsString();
-
-            string unit = "%";
-            int multiplier = 100;
-            if (MappingMode == BrushMappingMode.Absolute)
-            {
-                unit = "px";
-                multiplier = 1;
-            }
-
+            double opacity = Opacity;
             Point center = Center;
+            (string unit, int multiplier) = MappingMode == BrushMappingMode.Absolute ? ("px", 1) : ("%", 100);
             string gradientType = SpreadMethod == GradientSpreadMethod.Repeat ? "repeating-radial-gradient" : "radial-gradient";
-            string rx = ((int)(RadiusX * multiplier)).ToInvariantString();
-            string ry = ((int)(RadiusY * multiplier)).ToInvariantString();
-            string cx = ((int)(center.X * multiplier)).ToInvariantString();
-            string cy = ((int)(center.Y * multiplier)).ToInvariantString();
-            return $"{gradientType}({rx}{unit} {ry}{unit} at {cx}{unit} {cy}{unit}, {stops})";
+            int rx = (int)(RadiusX * multiplier);
+            int ry = (int)(RadiusY * multiplier);
+            int cx = (int)(center.X * multiplier);
+            int cy = (int)(center.Y * multiplier);
+
+            writer.Write($"{gradientType}({rx}{unit} {ry}{unit} at {cx}{unit} {cy}{unit}");
+            foreach ((double offset, Color color) in GradientStops.GetSortedCollection())
+            {
+                writer.Write($", {CSS.HexColor(color, opacity)} {Math.Round(offset * 100, 2)}%");
+            }
+            writer.Write(")");
         }
 
         private sealed class SvgRadialGradient : ISvgBrush
@@ -219,8 +208,6 @@ namespace System.Windows.Media
             {
                 _radialGradient = rgb;
                 _gradientRef = INTERNAL_HtmlDomManager.CreateSvgElementAndAppendIt(shape.DefsElement, "radialGradient");
-                DrawRadialGradient();
-
                 _weakEventToken = WeakEvent.Subscribe<SvgRadialGradient, Brush, EventArgs>(
                     this,
                     rgb,
@@ -229,14 +216,17 @@ namespace System.Windows.Media
                     static (handler, source) => source.TransformChanged += new EventHandler(handler));
             }
 
-            public string GetBrush(Shape shape) => $"url(#{_gradientRef.Uid})";
+            public void Apply(Shape shape, string attribute)
+            {
+                DrawRadialGradient();
+                shape.SetSvgAttribute(attribute, CSS.SvgUrl(_gradientRef.Uid));
+            }
 
-            public void RenderBrush(Shape shape) => DrawRadialGradient();
-
-            public void DestroyBrush(Shape shape)
+            public void Unapply(Shape shape, string attribute)
             {
                 _weakEventToken.Dispose();
                 INTERNAL_HtmlDomManager.RemoveNodeNative(_gradientRef);
+                shape.RemoveSvgAttribute(attribute);
             }
 
             private void OnTransformChanged(object sender, EventArgs e)
@@ -249,29 +239,30 @@ namespace System.Windows.Media
                 }
                 else
                 {
-                    _gradientRef.SetAttribute("gradientTransform", MatrixTransform.MatrixToHtmlString(transform.Matrix));
+                    _gradientRef.SetAttribute("gradientTransform", CSS.Matrix(transform.Matrix));
                 }
             }
 
             private void DrawRadialGradient()
             {
                 Point center = _radialGradient.Center;
-                string cx = Math.Round(center.X, 2).ToInvariantString();
-                string cy = Math.Round(center.Y, 2).ToInvariantString();
+                double cx = Math.Round(center.X, 2);
+                double cy = Math.Round(center.Y, 2);
                 // TODO: support ellipse shaped radial on SVG using a gradientTransform.
-                string r = Math.Round(0.5 * Math.Max(0, _radialGradient.RadiusX + _radialGradient.RadiusY), 2).ToInvariantString();
+                double r = Math.Round(0.5 * Math.Max(0, _radialGradient.RadiusX + _radialGradient.RadiusY), 2);
                 string units = ConvertBrushMappingModeToString(_radialGradient.MappingMode);
                 string spreadMethod = ConvertSpreadMethodToString(_radialGradient.SpreadMethod);
-                string transform = _radialGradient.Transform is Transform t && !Transform.IsIdentityTransform(t) ?
-                    MatrixTransform.MatrixToHtmlString(t.Matrix) : string.Empty;
-                string opacity = Math.Round(_radialGradient.Opacity, 2).ToInvariantString();
-                string stops = string.Join(",",
-                    _radialGradient
-                    .GetGradientStops()
-                    .Select(s => $"{Math.Round(s.Offset, 2).ToInvariantString()},'{s.Color.ToHtmlString(1.0)}'"));
+                JSFormattable<Matrix> transform = CSS.Matrix(_radialGradient.Transform);
+                double opacity = Math.Round(_radialGradient.Opacity, 2);
 
-                OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                    $"osjs.drawSvgRadialGradient('{_gradientRef.Uid}',{cx},{cy},{r},'{units}','{spreadMethod}','{transform}',{opacity},{stops})");
+                using var scope = OpenSilver.Interop.CreateAsyncJSScope();
+
+                scope.Writer.Write($"osjs.drawSvgRadialGradient('{_gradientRef.Uid}',{cx},{cy},{r},'{units}','{spreadMethod}','{transform}',{opacity}");
+                foreach (Stop stop in _radialGradient.GetGradientStops())
+                {
+                    scope.Writer.Write($",{Math.Round(stop.Offset, 2)}, '{CSS.HexColor(stop.Color)}'");
+                }
+                scope.Writer.Write(")");
             }
         }
     }

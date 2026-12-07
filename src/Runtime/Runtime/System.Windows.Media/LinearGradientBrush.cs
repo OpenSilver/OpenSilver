@@ -11,17 +11,16 @@
 *  
 \*====================================================================================*/
 
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows.Shapes;
 using CSHTML5.Internal;
 using OpenSilver;
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Media;
 using OpenSilver.Internal.Media.Animation;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Threading.Tasks;
+using System.Windows.Shapes;
 using Stop = (double Offset, System.Windows.Media.Color Color);
 
 namespace System.Windows.Media
@@ -194,117 +193,66 @@ namespace System.Windows.Media
 
         LinearGradientBrush ICloneOnAnimation<LinearGradientBrush>.Clone() => new LinearGradientBrush(this);
 
-        private Point EndPointFromAngle(double angle)
+        private static Point EndPointFromAngle(double angle)
         {
             // Convert the angle from degrees to radians
             angle = angle * (1.0 / 180.0) * Math.PI;
 
-            return (new Point(Math.Cos(angle), Math.Sin(angle)));
+            return new Point(Math.Cos(angle), Math.Sin(angle));
         }
 
-        internal override ValueTask<string> GetDataStringAsync(UIElement parent) => new(ToHtmlString(parent));
+        internal override ValueTask<string> GetDataStringAsync(UIElement parent) => new(CSS.Gradient(this, parent).ToString(512));
 
         internal override ISvgBrush GetSvgElement(Shape shape) => new SvgLinearGradient(shape, this);
 
-        private (string Stops, double Alpha) ToHtmlStringForAbsoluteMappingMode(DependencyObject parent)
+        internal override void Write(JSBufferWriter writer, DependencyObject parent)
         {
-            //Note: for a more detailed explanation on the maths in this method, see the non absolute mapping mode version.
-
-            Point start = StartPoint;
-            Point end = EndPoint;
-
-            double startDistance;
-            double endDistance;
-            double alpha;
-
-            if (end.X == start.X)
+            List<GradientStop> stops = GradientStops.InternalItems;
+            if (stops.Count == 0)
             {
-                // vertical line: distance = their Y
-                startDistance = start.Y;
-                endDistance = end.Y;
-                // setting alpha:
-                alpha = -Math.PI / 2;
+                return;
             }
-            else if (end.Y == start.Y)
-            {
-                // horizontal line: distance = their X
 
-                startDistance = start.X;
-                endDistance = end.X;
-                alpha = 0;
+            if (stops.Count == 1)
+            {
+                writer.WriteJavaScriptFormattable(CSS.HexColor(stops[0].Color, Opacity));
+                return;
             }
-            else
+
+            // In that case, we want the whole thing to be of the color of the gradientStop
+            // with the biggest offset:
+            if (StartPoint == EndPoint)
             {
-                // this is the slope of the line L defined by StartPoint and EndPoint
-                double slope = (end.Y - start.Y) / (end.X - start.X);
-                // this is the slope of any line perpendicular to L
-                double perpSlope = -1 / slope; 
-
-                // this is k so that Y = perpSlope X + k is the line perpendicular P1 to
-                // L intersecting on StartPoint
-                double kStart = start.Y + 1 / slope * start.X;
-                // same for EndPoint (P2)
-                double kEnd = end.Y + 1 / slope * end.X; 
-
-                if (slope > 0)
+                int max = 0;
+                double maxOffset = stops[0].Offset;
+                for (int i = 1; i < stops.Count; i++)
                 {
-                    // now we want the intersections between P1 and P2 and Y = slope * X
-                    // slope * X  = perpSlope * X + k 
-                    //  --> X = k / (slope - perpslope)
-
-                    // this is basically X of the projection of StartPoint on the
-                    // parallel to L, that passes through (0,0)
-                    double XIStart = kStart / (slope - perpSlope);
-                    // this is basically Y of the projection of StartPoint on the
-                    // parallel to L, that passes through (0,0)
-                    double YIStart = slope * XIStart; 
-
-                    double XIEnd = kEnd / (slope - perpSlope);
-                    double YIEnd = slope * XIEnd;
-
-                    //now we get the distance between those points and (0,0) and we have their distances:
-                    startDistance = Math.Sqrt(Math.Pow(XIStart, 2) + Math.Pow(YIStart, 2));
-                    endDistance = Math.Sqrt(Math.Pow(XIEnd, 2) + Math.Pow(YIEnd, 2));
-                }
-                else
-                {
-                    //now we want the intersections between P1 and P2 and Y = height - slope * X
-
-                    double height = parent is FrameworkElement fe ? fe.RenderSize.Height : 1;
-
-                    double XIStart = (height - kStart) / (1 - 1 / slope);
-                    // this is basically Y of the projection of StartPoint on the parallel to L,
-                    // that passes through (0,0)
-                    double YIStart = height - slope * XIStart; 
-
-                    //same for the end point:
-                    double XIEnd = (height - kEnd) / (1 - 1 / slope);
-                    double YIEnd = height - slope * XIEnd;
-
-                    // now we get the distance between those points and (width,0) or (0,height)
-                    // (I don't know which one) and we have their distances:
-                    startDistance = Math.Sqrt(Math.Pow(XIStart, 2) + Math.Pow(height - YIStart, 2));
-                    endDistance = Math.Sqrt(Math.Pow(XIEnd, 2) + Math.Pow(height - YIEnd, 2));
+                    GradientStop stop = stops[i];
+                    double offset = stop.Offset;
+                    if (offset > maxOffset)
+                    {
+                        max = i;
+                        maxOffset = offset;
+                    }
                 }
 
-                // setting alpha:
-                double XVariation = (end.X - start.X);
-                double YVariation = (end.Y - start.Y);
-                if (XVariation < 0)
-                {
-                    // Note: these are to "fix" the value returned by the ArcTan (the result
-                    // is basically the same angle but in the opposite direction)
-                    XVariation = -XVariation; 
-                    YVariation = -YVariation;
-                }
-                alpha = Math.Atan2(XVariation, YVariation) - Math.PI / 2;
+                writer.WriteJavaScriptFormattable(CSS.HexColor(stops[max].Color, Opacity));
+                return;
             }
-            string stops = GetOffsetsString(startDistance, endDistance, "px");
 
-            return (stops, alpha);
+            (double alpha, double start, double end, string unit) = MappingMode == BrushMappingMode.RelativeToBoundingBox ?
+                ComputeGradientLineRelativeToBoundingBox(parent) :
+                ComputeGradientLineAbsolute(parent);
+
+            string gradientType = SpreadMethod == GradientSpreadMethod.Repeat ? "repeating-linear-gradient" : "linear-gradient";
+            double angle = 360 - alpha * 180 / Math.PI + 90;
+
+            writer.Write($"{gradientType}({angle}deg, ");
+            WriteOffsets(writer, start, end, unit);
+            writer.Write(")");
         }
 
-        private (string Stops, double Alpha) ToHtmlStringForRelativeMappingMode(DependencyObject parent)
+        private (double Alpha, double Start, double End, string Unit) ComputeGradientLineRelativeToBoundingBox(DependencyObject parent)
         {
             Size size = parent is FrameworkElement fe ? fe.RenderSize : new Size(1, 1);
 
@@ -382,7 +330,7 @@ namespace System.Windows.Media
             {
                 // Note: these are to "fix" the value returned by the ArcTan (the result
                 // is basically the same angle but in the opposite direction)
-                XVariation = -XVariation; 
+                XVariation = -XVariation;
                 YVariation = -YVariation;
             }
 
@@ -451,59 +399,111 @@ namespace System.Windows.Media
                 endPointPercentage = endX * 100; //shoud be divided by the width but since we consider it to be 1 anyway...
             }
 
-            //end of test.
-
-            string stops = GetOffsetsString(startPointPercentage, endPointPercentage, "%");
             // Note: this is basically _angle in radians, and that takes into consideration
             // the possibility of width and height being different.
             double alpha = Math.Atan2(XVariation, YVariation) - Math.PI / 2;
 
-            return (stops, alpha);
+            return (alpha, startPointPercentage, endPointPercentage, "%");
         }
 
-        internal string ToHtmlString(DependencyObject parent)
+        private (double Alpha, double Start, double End, string Unit) ComputeGradientLineAbsolute(DependencyObject parent)
         {
-            List<GradientStop> stops = GradientStops.InternalItems;
-            if (stops.Count == 0)
-            {
-                return string.Empty;
-            }
+            //Note: for a more detailed explanation on the maths in this method, see the non absolute mapping mode version.
 
-            if (stops.Count == 1)
-            {
-                return stops[0].Color.ToHtmlString(Opacity);
-            }
+            Point start = StartPoint;
+            Point end = EndPoint;
 
-            // In that case, we want the whole thing to be of the color of the gradientStop
-            // with the biggest offset:
-            if (StartPoint == EndPoint) 
+            double startDistance;
+            double endDistance;
+            double alpha;
+
+            if (end.X == start.X)
             {
-                int max = 0;
-                double maxOffset = stops[0].Offset;
-                for (int i = 1; i < stops.Count; i++)
+                // vertical line: distance = their Y
+                startDistance = start.Y;
+                endDistance = end.Y;
+                // setting alpha:
+                alpha = -Math.PI / 2;
+            }
+            else if (end.Y == start.Y)
+            {
+                // horizontal line: distance = their X
+
+                startDistance = start.X;
+                endDistance = end.X;
+                alpha = 0;
+            }
+            else
+            {
+                // this is the slope of the line L defined by StartPoint and EndPoint
+                double slope = (end.Y - start.Y) / (end.X - start.X);
+                // this is the slope of any line perpendicular to L
+                double perpSlope = -1 / slope;
+
+                // this is k so that Y = perpSlope X + k is the line perpendicular P1 to
+                // L intersecting on StartPoint
+                double kStart = start.Y + 1 / slope * start.X;
+                // same for EndPoint (P2)
+                double kEnd = end.Y + 1 / slope * end.X;
+
+                if (slope > 0)
                 {
-                    GradientStop stop = stops[i];
-                    double offset = stop.Offset;
-                    if (offset > maxOffset)
-                    {
-                        max = i;
-                        maxOffset = offset;
-                    }
+                    // now we want the intersections between P1 and P2 and Y = slope * X
+                    // slope * X  = perpSlope * X + k 
+                    //  --> X = k / (slope - perpslope)
+
+                    // this is basically X of the projection of StartPoint on the
+                    // parallel to L, that passes through (0,0)
+                    double XIStart = kStart / (slope - perpSlope);
+                    // this is basically Y of the projection of StartPoint on the
+                    // parallel to L, that passes through (0,0)
+                    double YIStart = slope * XIStart;
+
+                    double XIEnd = kEnd / (slope - perpSlope);
+                    double YIEnd = slope * XIEnd;
+
+                    //now we get the distance between those points and (0,0) and we have their distances:
+                    startDistance = Math.Sqrt(Math.Pow(XIStart, 2) + Math.Pow(YIStart, 2));
+                    endDistance = Math.Sqrt(Math.Pow(XIEnd, 2) + Math.Pow(YIEnd, 2));
+                }
+                else
+                {
+                    //now we want the intersections between P1 and P2 and Y = height - slope * X
+
+                    double height = parent is FrameworkElement fe ? fe.RenderSize.Height : 1;
+
+                    double XIStart = (height - kStart) / (1 - 1 / slope);
+                    // this is basically Y of the projection of StartPoint on the parallel to L,
+                    // that passes through (0,0)
+                    double YIStart = height - slope * XIStart;
+
+                    //same for the end point:
+                    double XIEnd = (height - kEnd) / (1 - 1 / slope);
+                    double YIEnd = height - slope * XIEnd;
+
+                    // now we get the distance between those points and (width,0) or (0,height)
+                    // (I don't know which one) and we have their distances:
+                    startDistance = Math.Sqrt(Math.Pow(XIStart, 2) + Math.Pow(height - YIStart, 2));
+                    endDistance = Math.Sqrt(Math.Pow(XIEnd, 2) + Math.Pow(height - YIEnd, 2));
                 }
 
-                return stops[max].Color.ToHtmlString(Opacity);
+                // setting alpha:
+                double XVariation = (end.X - start.X);
+                double YVariation = (end.Y - start.Y);
+                if (XVariation < 0)
+                {
+                    // Note: these are to "fix" the value returned by the ArcTan (the result
+                    // is basically the same angle but in the opposite direction)
+                    XVariation = -XVariation;
+                    YVariation = -YVariation;
+                }
+                alpha = Math.Atan2(XVariation, YVariation) - Math.PI / 2;
             }
 
-            (string stopsStr, double alpha) = MappingMode == BrushMappingMode.RelativeToBoundingBox ?
-                ToHtmlStringForRelativeMappingMode(parent) :
-                ToHtmlStringForAbsoluteMappingMode(parent);
-
-            string gradientType = SpreadMethod == GradientSpreadMethod.Repeat ? "repeating-linear-gradient" : "linear-gradient";
-            double angle = 360 - alpha * 180 / Math.PI + 90;
-            return $"{gradientType}({angle.ToInvariantString()}deg, {stopsStr})";
+            return (alpha, startDistance, endDistance, "px");
         }
 
-        private string GetOffsetsString(double start, double end, string unit)
+        private void WriteOffsets(JSBufferWriter writer, double start, double end, string unit)
         {
             Debug.Assert(GradientStops.InternalCount > 0);
 
@@ -517,13 +517,11 @@ namespace System.Windows.Media
             double opacity = Opacity;
             bool isFirst = true;
 
-            StringBuilder sb = StringBuilderCache.Acquire();
-            
             if (distance > 0)
             {
                 if (minOffset != 0)
                 {
-                    sb.Append($"{minColor.ToHtmlString(opacity)} {start.ToInvariantString()}{unit}");
+                    writer.Write($"{CSS.HexColor(minColor, opacity)} {Math.Round(start, 2)}{unit}");
                     isFirst = false;
                 }
 
@@ -531,27 +529,26 @@ namespace System.Windows.Media
                 if (isFirst)
                 {
                     Stop stop = stops[index];
-                    sb.Append($"{stop.Color.ToHtmlString(opacity)} {(start + stop.Offset * distance).ToInvariantString()}{unit}");
+                    writer.Write($"{CSS.HexColor(stop.Color, opacity)} {Math.Round(start + stop.Offset * distance, 2)}{unit}");
                     index++;
                 }
 
                 for (; index < stops.Length; index++)
                 {
                     Stop stop = stops[index];
-                    sb.Append(',');
-                    sb.Append($"{stop.Color.ToHtmlString(opacity)} {(start + stop.Offset * distance).ToInvariantString()}{unit}");
+                    writer.Write($", {CSS.HexColor(stop.Color, opacity)} {Math.Round(start + stop.Offset * distance, 2)}{unit}");
                 }
 
                 if (maxOffset != 1)
                 {
-                    sb.Append($", {maxColor.ToHtmlString(opacity)} {end.ToInvariantString()}{unit}");
+                    writer.Write($", {CSS.HexColor(maxColor, opacity)} {Math.Round(end, 2)}{unit}");
                 }
             }
             else
             {
                 if (maxOffset != 1)
                 {
-                    sb.Append($"{maxColor.ToHtmlString(opacity)} {end.ToInvariantString()}{unit}");
+                    writer.Write($"{CSS.HexColor(maxColor, opacity)} {Math.Round(end, 2)}{unit}");
                     isFirst = false;
                 }
 
@@ -559,24 +556,21 @@ namespace System.Windows.Media
                 if (isFirst)
                 {
                     Stop stop = stops[index];
-                    sb.Append($"{stop.Color.ToHtmlString(opacity)} {(start + stop.Offset * distance).ToInvariantString()}{unit}");
+                    writer.Write($"{CSS.HexColor(stop.Color, opacity)} {Math.Round(start + stop.Offset * distance, 2)}{unit}");
                     index--;
                 }
 
                 for (; index > -1; index--)
                 {
                     Stop stop = stops[index];
-                    sb.Append(',');
-                    sb.Append($"{stop.Color.ToHtmlString(opacity)} {(start + stop.Offset * distance).ToInvariantString()}{unit}");
+                    writer.Write($", {CSS.HexColor(stop.Color, opacity)} {Math.Round(start + stop.Offset * distance, 2)}{unit}");
                 }
 
                 if (minOffset != 0)
                 {
-                    sb.Append($", {minColor.ToHtmlString(opacity)} {distance.ToInvariantString()}{unit}");
+                    writer.Write($", {CSS.HexColor(minColor, opacity)} {Math.Round(distance, 2)}{unit}");
                 }
             }
-
-            return StringBuilderCache.GetStringAndRelease(sb);
         }
 
         private sealed class SvgLinearGradient : ISvgBrush
@@ -589,8 +583,6 @@ namespace System.Windows.Media
             {
                 _linearGradient = lgb;
                 _gradientRef = INTERNAL_HtmlDomManager.CreateSvgElementAndAppendIt(shape.DefsElement, "linearGradient");
-                DrawLinearGradient();
-
                 _weakEventToken = WeakEvent.Subscribe<SvgLinearGradient, Brush, EventArgs>(
                     this,
                     lgb,
@@ -599,14 +591,17 @@ namespace System.Windows.Media
                     static (handler, source) => source.TransformChanged += new EventHandler(handler));
             }
 
-            public string GetBrush(Shape shape) => $"url(#{_gradientRef.Uid})";
+            public void Apply(Shape shape, string attribute)
+            {
+                DrawLinearGradient();
+                shape.SetSvgAttribute(attribute, CSS.SvgUrl(_gradientRef.Uid));
+            }
 
-            public void RenderBrush(Shape shape) => DrawLinearGradient();
-
-            public void DestroyBrush(Shape shape)
+            public void Unapply(Shape shape, string attribute)
             {
                 _weakEventToken.Dispose();
                 INTERNAL_HtmlDomManager.RemoveNodeNative(_gradientRef);
+                shape.RemoveSvgAttribute(attribute);
             }
 
             private void OnTransformChanged(object sender, EventArgs e)
@@ -619,7 +614,7 @@ namespace System.Windows.Media
                 }
                 else
                 {
-                    _gradientRef.SetAttribute("gradientTransform", MatrixTransform.MatrixToHtmlString(transform.Matrix));
+                    _gradientRef.SetAttribute("gradientTransform", CSS.Matrix(transform.Matrix));
                 }
             }
 
@@ -627,22 +622,23 @@ namespace System.Windows.Media
             {
                 Point start = _linearGradient.StartPoint;
                 Point end = _linearGradient.EndPoint;
-                string x1 = Math.Round(start.X, 2).ToInvariantString();
-                string y1 = Math.Round(start.Y, 2).ToInvariantString();
-                string x2 = Math.Round(end.X, 2).ToInvariantString();
-                string y2 = Math.Round(end.Y, 2).ToInvariantString();
+                double x1 = Math.Round(start.X, 2);
+                double y1 = Math.Round(start.Y, 2);
+                double x2 = Math.Round(end.X, 2);
+                double y2 = Math.Round(end.Y, 2);
                 string units = ConvertBrushMappingModeToString(_linearGradient.MappingMode);
                 string spreadMethod = ConvertSpreadMethodToString(_linearGradient.SpreadMethod);
-                string transform = _linearGradient.Transform is Transform t && !Transform.IsIdentityTransform(t) ?
-                    MatrixTransform.MatrixToHtmlString(t.Matrix) : string.Empty;
-                string opacity = Math.Round(_linearGradient.Opacity, 2).ToInvariantString();
-                string stops = string.Join(",",
-                    _linearGradient
-                    .GetGradientStops()
-                    .Select(s => $"{Math.Round(s.Offset, 2).ToInvariantString()},'{s.Color.ToHtmlString(1.0)}'"));
+                JSFormattable<Matrix> transform = CSS.Matrix(_linearGradient.Transform);
+                double opacity = Math.Round(_linearGradient.Opacity, 2);
 
-                OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                    $"osjs.drawSvgLinearGradient('{_gradientRef.Uid}',{x1},{y1},{x2},{y2},'{units}','{spreadMethod}','{transform}',{opacity},{stops})");
+                using var scope = OpenSilver.Interop.CreateAsyncJSScope();
+
+                scope.Writer.Write($"osjs.drawSvgLinearGradient('{_gradientRef.Uid}',{x1},{y1},{x2},{y2},'{units}','{spreadMethod}','{transform}',{opacity}");
+                foreach (Stop stop in _linearGradient.GetGradientStops())
+                {
+                    scope.Writer.Write($",{Math.Round(stop.Offset, 2)}, '{CSS.HexColor(stop.Color)}'");
+                }
+                scope.Writer.Write(")");
             }
         }
     }

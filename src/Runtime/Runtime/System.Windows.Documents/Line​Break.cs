@@ -11,8 +11,8 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Buffers;
 using OpenSilver.Internal.Documents;
-using System.Text;
 
 namespace System.Windows.Documents;
 
@@ -26,7 +26,7 @@ public sealed class LineBreak : Inline
 
     internal override ITextContainer OnCreateTextContainer() => TextContainerLineBreak.Instance;
 
-    internal override void AppendHtml(StringBuilder builder) => builder.Append("<br />");
+    internal override void WriteHtml(JSBufferWriter writer) => writer.Write("<br />");
 
     private sealed class TextContainerLineBreak : ITextContainer
     {

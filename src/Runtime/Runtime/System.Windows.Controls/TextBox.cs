@@ -332,13 +332,20 @@ namespace System.Windows.Controls
                 {
                     MethodToUpdateDom2 = static (d, oldValue, newValue) =>
                     {
-                        ((TextBox)d).OuterDiv.SetCssStyleProperty(
-                            "--selection-color",
-                            newValue switch
-                            {
-                                SolidColorBrush scb => scb.ToHtmlString(),
-                                _ => string.Empty,
-                            });
+                        const string SelectionColorName = "--selection-color";
+
+                        var tb = (TextBox)d;
+
+                        switch (newValue)
+                        {
+                            case SolidColorBrush scb:
+                                tb.OuterDiv.SetCssStyleProperty(SelectionColorName, CSS.HexColor(scb));
+                                break;
+
+                            default:
+                                tb.OuterDiv.SetCssStyleProperty(SelectionColorName, string.Empty);
+                                break;
+                        }
                     },
                 });
 
@@ -366,13 +373,20 @@ namespace System.Windows.Controls
                 {
                     MethodToUpdateDom2 = static (d, oldValue, newValue) =>
                     {
-                        ((TextBox)d).OuterDiv.SetCssStyleProperty(
-                            "--selection-bg-color",
-                            newValue switch
-                            {
-                                SolidColorBrush scb => scb.ToHtmlString(),
-                                _ => string.Empty,
-                            });
+                        const string SelectionBackgroundColorName = "--selection-bg-color";
+
+                        var tb = (TextBox)d;
+
+                        switch (newValue)
+                        {
+                            case SolidColorBrush scb:
+                                tb.OuterDiv.SetCssStyleProperty(SelectionBackgroundColorName, CSS.HexColor(scb));
+                                break;
+
+                            default:
+                                tb.OuterDiv.SetCssStyleProperty(SelectionBackgroundColorName, string.Empty);
+                                break;
+                        }
                     }
                 });
 

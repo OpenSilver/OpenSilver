@@ -88,7 +88,7 @@ public class Host : IResizeObserverListener
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"osjs.host.navigationState = {OpenSilver.Interop.GetVariableStringForJS(value)}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"osjs.host.navigationState = \"{JS.Escape(value)}\"");
         }
     }
 

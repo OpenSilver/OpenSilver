@@ -11,10 +11,10 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Types;
+using OpenSilver.Internal;
 using System.Windows;
 using System.Windows.Media;
-using CSHTML5.Internal;
-using OpenSilver.Internal;
 
 namespace CSHTML5.Native.Html.Controls
 {
@@ -45,7 +45,7 @@ namespace CSHTML5.Native.Html.Controls
     /// </example>
     public class TextElement : HtmlCanvasElement
     {
-        static private object _jsCanvasForMeasuringTextWidth;
+        static private JSObjectRef _jsCanvasForMeasuringTextWidth;
 
         private const double DEFAULT_FONT_HEIGHT = 12;
 
@@ -68,11 +68,9 @@ namespace CSHTML5.Native.Html.Controls
             get
             {
                 if (_jsCanvasForMeasuringTextWidth == null)
-                    _jsCanvasForMeasuringTextWidth = OpenSilver.Interop.ExecuteJavaScriptAsync("document.createElement('canvas').getContext('2d')");
+                    _jsCanvasForMeasuringTextWidth = (JSObjectRef)OpenSilver.Interop.ExecuteJavaScriptAsync("document.createElement('canvas').getContext('2d')");
 
-                string canvas = OpenSilver.Interop.GetVariableStringForJS(_jsCanvasForMeasuringTextWidth);
-                string escapedText = OpenSilver.Interop.GetVariableStringForJS(Text);
-                return OpenSilver.Interop.ExecuteJavaScriptDouble($"{canvas}.measureText({escapedText}).width") * FontHeight / DEFAULT_FONT_HEIGHT;
+                return OpenSilver.Interop.ExecuteJavaScriptDouble($"{_jsCanvasForMeasuringTextWidth}.measureText(\"{JS.Escape(Text)}\").width") * FontHeight / DEFAULT_FONT_HEIGHT;
             }
         }
 
@@ -99,16 +97,14 @@ namespace CSHTML5.Native.Html.Controls
         {
             if (this.Visibility == Visibility.Visible)
             {
-                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, jsContext2d);
+                var context2d = (JSObjectRef)jsContext2d;
 
-                string context2d = OpenSilver.Interop.GetVariableStringForJS(jsContext2d);
-                string text = OpenSilver.Interop.GetVariableStringForJS(Text);
-                string font = INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(Font);
+                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, context2d);
 
                 OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                     $"""
-                    {context2d}.font = "{FontWeight.ToOpenTypeWeight().ToInvariantString()} {FontHeight.ToInvariantString()}px {font}";
-                    {context2d}.fillText({text}, {(X + xParent).ToInvariantString()}, {(Y + yParent + FontHeight).ToInvariantString()});
+                    {context2d}.font = "{FontWeight.ToOpenTypeWeight()} {FontHeight}px {JS.Escape(Font)}";
+                    {context2d}.fillText("{JS.Escape(Text)}", {X + xParent}, {Y + yParent + FontHeight});
                     """);
             }
 

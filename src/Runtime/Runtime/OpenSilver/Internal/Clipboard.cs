@@ -81,22 +81,19 @@ namespace OpenSilver.Internal
             {
                 var tcs = new TaskCompletionSource<object>();
 
-                string sCallback = Interop.GetVariableStringForJS(
-                    JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<bool>(success =>
+                var callback = JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<bool>(success =>
+                {
+                    if (success)
                     {
-                        if (success)
-                        {
-                            tcs.SetResult(null);
-                        }
-                        else
-                        {
-                            tcs.SetException(ClipboardAccessNotAllowException());
-                        }
-                    }));
+                        tcs.SetResult(null);
+                    }
+                    else
+                    {
+                        tcs.SetException(ClipboardAccessNotAllowException());
+                    }
+                });
 
-                string sText = Interop.GetVariableStringForJS(text);
-
-                Interop.ExecuteJavaScriptVoid($"osjs.clipboard.setText({sText}, {sCallback})", false);
+                Interop.ExecuteJavaScriptVoid($"osjs.clipboard.setText(\"{JS.Escape(text)}\", {callback})", false);
 
                 return tcs.Task;
             }
@@ -108,20 +105,19 @@ namespace OpenSilver.Internal
             {
                 var tcs = new TaskCompletionSource<string>();
 
-                string sCallback = Interop.GetVariableStringForJS(
-                    JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<string, bool>((content, success) =>
+                var callback = JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<string, bool>((content, success) =>
+                {
+                    if (success)
                     {
-                        if (success)
-                        {
-                            tcs.SetResult(content);
-                        }
-                        else
-                        {
-                            tcs.SetException(ClipboardAccessNotAllowException());
-                        }
-                    }));
+                        tcs.SetResult(content);
+                    }
+                    else
+                    {
+                        tcs.SetException(ClipboardAccessNotAllowException());
+                    }
+                });
 
-                Interop.ExecuteJavaScriptVoid($"osjs.clipboard.getText({sCallback})", false);
+                Interop.ExecuteJavaScriptVoid($"osjs.clipboard.getText({callback})", false);
 
                 return tcs.Task;
             }
@@ -133,10 +129,9 @@ namespace OpenSilver.Internal
             {
                 var tcs = new TaskCompletionSource<bool>();
 
-                string sCallback = Interop.GetVariableStringForJS(
-                    JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<bool>(b => tcs.SetResult(b)));
-
-                Interop.ExecuteJavaScriptVoid($"osjs.clipboard.containsText({sCallback})", false);
+                Interop.ExecuteJavaScriptVoid(
+                    $"osjs.clipboard.containsText({JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<bool>(tcs.SetResult)})",
+                    false);
 
                 return tcs.Task;
             }

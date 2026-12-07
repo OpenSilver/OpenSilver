@@ -33,7 +33,7 @@ public class Content
     public bool IsFullScreen
     {
         get => OpenSilver.Interop.ExecuteJavaScriptBoolean("osjs.host.isFullscreen");
-        set => OpenSilver.Interop.ExecuteJavaScriptVoid($"osjs.host.isFullscreen = {(value ? "true" : "false")}");
+        set => OpenSilver.Interop.ExecuteJavaScriptVoid($"osjs.host.isFullscreen = {value}");
     }
 
     /// <summary>

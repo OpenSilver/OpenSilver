@@ -977,13 +977,7 @@ namespace System.Windows
                     {
                         if (Features.DOM.AssignName && d is FrameworkElement fe)
                         {
-                            string name = (string)newValue;
-                            if (!string.IsNullOrEmpty(name))
-                            {
-                                name = INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(name);
-                            }
-
-                            fe.OuterDiv.SetAttribute("dataId", name ?? string.Empty);
+                            fe.OuterDiv.SetAttribute("dataId", JS.Escape((string)newValue));
                         }
                     },
                 });

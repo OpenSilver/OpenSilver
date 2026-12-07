@@ -11,11 +11,12 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 
 namespace System.Windows.Browser.Internal;
 
-internal interface IJSObjectRef : IJavaScriptConvertible, IDisposable { }
+internal interface IJSObjectRef : IJavaScriptReference, IDisposable { }
 
 internal sealed class WindowRef : IJSObjectRef
 {
@@ -23,7 +24,7 @@ internal sealed class WindowRef : IJSObjectRef
 
     public WindowRef() { }
 
-    public string ToJavaScriptString() => Window;
+    void IJavaScriptFormattable.Write(JSBufferWriter writer) => writer.Write(Window);
 
     public void Dispose() { }
 }
@@ -34,7 +35,7 @@ internal sealed class DocumentRef : IJSObjectRef
 
     public DocumentRef() { }
 
-    public string ToJavaScriptString() => Document;
+    void IJavaScriptFormattable.Write(JSBufferWriter writer) => writer.Write(Document);
 
     public void Dispose() { }
 }
@@ -48,7 +49,7 @@ internal sealed class JSObjectRef : IJSObjectRef
         _jsRef = jsRef;
     }
 
-    public string ToJavaScriptString() => $"osjs.browserService.getObject('{_jsRef}')";
+    void IJavaScriptFormattable.Write(JSBufferWriter writer) => writer.Write($"osjs.browserService.getObject('{_jsRef}')");
 
     public void Dispose()
     {

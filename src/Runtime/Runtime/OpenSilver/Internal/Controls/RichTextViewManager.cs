@@ -28,8 +28,7 @@ internal static class RichTextViewManager
         Debug.Assert(richTextBoxView is not null && richTextBoxView.OuterDiv.IsConnected);
         Debug.Assert(e is not null);
 
-        string sArgs = Interop.GetVariableStringForJS(e.UIEventArg);
-        return Interop.ExecuteJavaScriptBoolean($"osjs.richTextViewManager.onKeyDownNative('{richTextBoxView.OuterDiv.Uid}', {sArgs})");
+        return Interop.ExecuteJavaScriptBoolean($"osjs.richTextViewManager.onKeyDownNative('{richTextBoxView.OuterDiv.Uid}', {e.UIEventArg})");
     }
 
     internal static void OnSelectionChangedNative(string id, int start, int length)

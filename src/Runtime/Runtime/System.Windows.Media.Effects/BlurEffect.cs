@@ -68,7 +68,7 @@ namespace System.Windows.Media.Effects
                 // This gets a result very similar to Silverlight. Using the Radius directly
                 // makes the element much more blurry than Silverlight.
                 double cssRadius = Math.Min(Math.Floor(Math.Max(Radius, 0) / 2.0), 6.0);
-                renderTarget.OuterDiv.SetCssStyleProperty(CssPropertyNames.Filter, $"blur({cssRadius.ToInvariantString()}px)");
+                renderTarget.OuterDiv.SetCssStyleProperty(CssPropertyNames.Filter, $"blur({cssRadius}px)");
             }
         }
 

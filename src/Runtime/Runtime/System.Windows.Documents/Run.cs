@@ -12,11 +12,11 @@
 \*====================================================================================*/
 
 using CSHTML5.Internal;
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Documents;
 using OpenSilver.Internal.Media;
 using System.Diagnostics;
-using System.Text;
 using System.Web;
 using System.Windows.Markup;
 using System.Windows.Media;
@@ -234,13 +234,13 @@ public sealed class Run : Inline
 
     internal override ITextContainer OnCreateTextContainer() => new TextContainerRun(this);
 
-    internal override void AppendHtml(StringBuilder builder)
+    internal override void WriteHtml(JSBufferWriter writer)
     {
-        builder.Append("<span class=\"opensilver-inline\" style=\"font: ");
-        FontProperties.AppendCssFontAsHtml(builder, FontStyle, FontWeight, FontSize, 0.0, FontFamily);
-        builder.Append($"; letter-spacing: {FontProperties.ToCssLetterSpacing(CharacterSpacing)}\">")
-               .Append(INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(HttpUtility.HtmlEncode(Text)))
-               .Append("</span>");
+        writer.Write("<span class=\"opensilver-inline\" style=\"font: ");
+        FontProperties.AppendCssFontAsHtml(writer, FontStyle, FontWeight, FontSize, 0.0, FontFamily);
+        writer.Write($"; letter-spacing: {FontProperties.ToCssLetterSpacing(CharacterSpacing)}\">");
+        writer.WriteJavaScriptFormattable(JS.Escape(HttpUtility.HtmlEncode(Text)));
+        writer.Write("</span>");
     }
 
     private sealed class TextContainerRun : ITextContainer

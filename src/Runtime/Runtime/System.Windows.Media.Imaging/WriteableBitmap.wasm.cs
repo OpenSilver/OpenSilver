@@ -11,6 +11,7 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Internal;
 using System.Diagnostics;
 using System.Threading.Tasks;
 
@@ -100,7 +101,7 @@ namespace System.Windows.Media.Imaging
                     element.OuterDiv.Uid,
                     width,
                     height,
-                    transform is null ? string.Empty : MatrixTransform.MatrixToHtmlString(transform.Matrix),
+                    CSS.Matrix(transform).ToString(64),
                     onSucess,
                     onError);
 

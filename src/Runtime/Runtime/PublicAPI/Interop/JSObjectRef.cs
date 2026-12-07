@@ -13,25 +13,24 @@
 
 using System;
 using System.Text.Json;
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 
 namespace CSHTML5.Types
 {
-    internal sealed class JSObjectRef : IConvertible, IJavaScriptConvertible, IDisposable
+    internal sealed class JSObjectRef : IConvertible, IJavaScriptReference, IDisposable
     {
         private static bool IsTrackingAllJavascriptObjects => OpenSilver.Interop.DumpAllJavascriptObjectsEveryMs > 0;
 
-        private string _jsCache;
-
-        string IJavaScriptConvertible.ToJavaScriptString()
+        void IJavaScriptFormattable.Write(JSBufferWriter writer)
         {
             if (IsArray)
             {
-                return $"osjs.getRef('{ReferenceId}')[{_arrayIndex}]";
+                writer.Write($"osjs.getRef('{ReferenceId}')[{_arrayIndex}]");
             }
             else
             {
-                return _jsCache ??= $"osjs.getRef('{ReferenceId}')";
+                writer.Write($"osjs.getRef('{ReferenceId}')");
             }
         }
 

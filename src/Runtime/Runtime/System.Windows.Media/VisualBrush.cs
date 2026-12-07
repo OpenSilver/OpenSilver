@@ -289,13 +289,10 @@ public sealed class VisualBrush : TileBrush
         {
             var tcs = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
 
-            string pixelRatio = _visualBrush.PixelRatio.ToInvariantString();
-
-            var callback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<string>(tcs.SetResult));
+            var callback = JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<string>(tcs.SetResult);
 
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.visualBrush.create('{element.OuterDiv.Uid}', {pixelRatio}, {callback})");
+                $"osjs.visualBrush.create('{element.OuterDiv.Uid}', {_visualBrush.PixelRatio}, {callback})");
 
             return tcs;
         }

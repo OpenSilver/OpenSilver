@@ -11,12 +11,14 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 using System;
+using System.Runtime.CompilerServices;
 
 namespace OpenSilver;
 
-public readonly struct HtmlElementReference : IJavaScriptConvertible
+public readonly struct HtmlElementReference : IJavaScriptReference
 {
     public HtmlElementReference(string uid)
     {
@@ -28,16 +30,25 @@ public readonly struct HtmlElementReference : IJavaScriptConvertible
 
     public bool IsConnected => !string.IsNullOrEmpty(Uid);
 
-    internal void SetAttribute(string name, string value) => SetAttributeImpl(name, $"\"{value}\"");
+    internal void SetAttribute(string name, string value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setAttr('{Uid}','{name}',\"{value}\")");
 
-    internal void SetAttribute(string name, double value) => SetAttributeImpl(name, value.ToInvariantString());
+    internal void SetAttribute(string name, ReadOnlySpan<char> value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setAttr('{Uid}','{name}',\"{value}\")");
 
-    internal void SetAttribute(string name, int value) => SetAttributeImpl(name, value.ToInvariantString());
-
-    internal void SetAttribute(string name, bool value) => SetAttributeImpl(name, value ? "true" : "false");
-
-    private void SetAttributeImpl(string name, string value) =>
+    internal void SetAttribute(string name, bool value) =>
         Interop.ExecuteJavaScriptVoidAsync($"osjs.setAttr('{Uid}','{name}',{value})");
+
+    // ISpanFormattable overloads
+    internal void SetAttribute(string name, double value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setAttr('{Uid}','{name}',{value})");
+
+    internal void SetAttribute(string name, int value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setAttr('{Uid}','{name}',{value})");
+
+    // IJavaScriptFormattable overloads
+    internal void SetAttribute<TState>(string name, JSFormattable<TState> value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setAttr('{Uid}','{name}',\"{value}\")");
 
     internal void RemoveAttribute(string name) =>
         Interop.ExecuteJavaScriptVoidAsync($"osjs.unsetAttr('{Uid}','{name}')");
@@ -45,14 +56,30 @@ public readonly struct HtmlElementReference : IJavaScriptConvertible
     internal void SetCssStyleProperty(string propertyName, string value) =>
         Interop.ExecuteJavaScriptVoidAsync($"osjs.setCSS('{Uid}','{propertyName}','{value}')");
 
-    internal void SetProperty(string name, double value) => SetPropertyImpl(name, value.ToInvariantString());
+    internal void SetCssStyleProperty(string propertyName, double value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setCSS('{Uid}','{propertyName}','{value}')");
 
-    internal void SetProperty(string name, string value) => SetPropertyImpl(name, $"\"{value}\"");
+    internal void SetCssStyleProperty(string propertyName, int value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setCSS('{Uid}','{propertyName}','{value}')");
 
-    private void SetPropertyImpl(string name, string value) =>
+    internal void SetCssStyleProperty<TState>(string propertyName, JSFormattable<TState> value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setCSS('{Uid}','{propertyName}','{value}')");
+
+    internal void SetCssStyleProperty(string propertyName, [InterpolatedStringHandlerArgument("", nameof(propertyName))] ref SetCssInterpolatedStringHandler handler)
+    {
+        handler.Close();
+    }
+
+    internal void SetProperty(string name, string value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setProp('{Uid}','{name}',\"{value}\")");
+
+    internal void SetProperty(string name, double value) =>
         Interop.ExecuteJavaScriptVoidAsync($"osjs.setProp('{Uid}','{name}',{value})");
 
-    string IJavaScriptConvertible.ToJavaScriptString() => $"document.getElementById(\"{Uid}\")";
+    internal void SetProperty<TState>(string name, JSFormattable<TState> value) =>
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.setProp('{Uid}','{name}',\"{value}\")");
+
+    void IJavaScriptFormattable.Write(JSBufferWriter writer) => writer.Write($"document.getElementById(\"{Uid}\")");
 
     public bool Equals(HtmlElementReference other) => Uid == other.Uid;
 
@@ -63,4 +90,52 @@ public readonly struct HtmlElementReference : IJavaScriptConvertible
     public static bool operator ==(HtmlElementReference left, HtmlElementReference right) => left.Equals(right);
 
     public static bool operator !=(HtmlElementReference left, HtmlElementReference right) => !left.Equals(right);
+
+    [InterpolatedStringHandler]
+    internal ref struct SetCssInterpolatedStringHandler
+    {
+        private Interop.AppendJSInterpolatedStringHandler _handler;
+
+        public SetCssInterpolatedStringHandler(int literalLength, int formattedCount, HtmlElementReference htmlElement, string propertyName)
+        {
+            _handler = new Interop.AppendJSInterpolatedStringHandler(literalLength, formattedCount);
+            Init(htmlElement.Uid, propertyName);
+        }
+
+        private readonly void Init(string uid, string propertyName)
+        {
+            _handler.AppendLiteral("osjs.setCSS('");
+            _handler.AppendLiteral(uid);
+            _handler.AppendLiteral("','");
+            _handler.AppendLiteral(propertyName);
+            _handler.AppendLiteral("','");
+        }
+
+        public readonly void AppendLiteral(string value) => _handler.AppendLiteral(value);
+        public readonly void AppendFormatted(string value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(scoped ReadOnlySpan<char> value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted<T>(T value) => _handler.AppendFormatted(value);
+
+        // ISpanFormattable overloads
+        public readonly void AppendFormatted(float value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(double value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(sbyte value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(byte value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(short value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(ushort value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(int value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(uint value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(long value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(ulong value) => _handler.AppendFormatted(value);
+
+        // IJavaScriptFormattable overloads
+        public readonly void AppendFormatted<TState>(JSFormattable<TState> value) => _handler.AppendFormatted(value);
+        public readonly void AppendFormatted(HtmlElementReference value) => _handler.AppendFormatted(value);
+
+        public readonly void Close()
+        {
+            _handler.AppendLiteral("')");
+            _handler.Close();
+        }
+    }
 }

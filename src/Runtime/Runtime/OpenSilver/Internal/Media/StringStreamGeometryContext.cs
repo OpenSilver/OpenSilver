@@ -11,10 +11,9 @@
 *  
 \*====================================================================================*/
 
-using OpenSilver.Buffers;
 using System;
+using System.Buffers;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Media;
@@ -28,15 +27,17 @@ namespace OpenSilver.Internal.Media;
 internal sealed class StringStreamGeometryContext : CapacityStreamGeometryContext
 {
     private readonly IFormatProvider _formatProvider;
-    private CharArrayBuilder _buffer;
+    private char[] _buffer;
+    private int _length;
 
     private int _figuresCount;
     private bool _isClosed;
+    private bool _isFigureOpened;
 
     public StringStreamGeometryContext(IFormatProvider formatProvider)
     {
         _formatProvider = formatProvider;
-        _buffer = new CharArrayBuilder(512);
+        _buffer = ArrayPool<char>.Shared.Rent(512);
     }
 
     public override void BeginFigure(Point startPoint, bool isFilled, bool isClosed)
@@ -47,6 +48,7 @@ internal sealed class StringStreamGeometryContext : CapacityStreamGeometryContex
         FinishFigure();
 
         _isClosed = isClosed;
+        _isFigureOpened = true;
 
         Append("M", _figuresCount > 0);
         AppendPoint(startPoint);
@@ -60,9 +62,9 @@ internal sealed class StringStreamGeometryContext : CapacityStreamGeometryContex
         VerifyFigure();
 
         Append("A");
-        Append(size.Width.ToString(_formatProvider));
-        Append(size.Height.ToString(_formatProvider));
-        Append(rotationAngle.ToString(_formatProvider));
+        Append(size.Width);
+        Append(size.Height);
+        Append(rotationAngle);
         Append(isLargeArc ? "1" : "0");
         Append(sweepDirection == SweepDirection.Clockwise ? "1" : "0");
         AppendPoint(point);
@@ -160,20 +162,22 @@ internal sealed class StringStreamGeometryContext : CapacityStreamGeometryContex
         }
     }
 
-    public override string ToString()
+    public ReadOnlySpan<char> GetChars()
     {
         ThrowIfDisposed();
 
         FinishFigure();
-        return _buffer.ToString();
+        return _buffer.AsSpan(0, _length);
     }
+
+    public override string ToString() => new(GetChars());
 
     internal override void DisposeCore()
     {
         ThrowIfDisposed();
 
-        _buffer.Dispose();
-        _buffer = null;
+        (char[] toReturn, _buffer) = (_buffer, null);
+        ArrayPool<char>.Shared.Return(toReturn);
     }
 
     internal override void SetClosedState(bool closed)
@@ -186,30 +190,79 @@ internal sealed class StringStreamGeometryContext : CapacityStreamGeometryContex
     {
         if (addSeparator)
         {
-            _buffer.Append(" ");
+            EnsureCapacity(_length + 1);
+            _buffer[_length++] = ' ';
         }
 
-        _buffer.Append(s);
+        EnsureCapacity(_length + s.Length);
+        s.CopyTo(_buffer.AsSpan(_length));
+        _length += s.Length;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private void Append(double d, bool addSeparator = true)
+    {
+        if (addSeparator)
+        {
+            EnsureCapacity(_length + 1);
+            _buffer[_length++] = ' ';
+        }
+
+        int charsWritten;
+        while (!d.TryFormat(_buffer.AsSpan(_length), out charsWritten, default, _formatProvider))
+        {
+            Grow();
+        }
+        _length += charsWritten;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private void AppendPoint(Point point)
     {
-        Append(point.X.ToString(_formatProvider));
-        Append(point.Y.ToString(_formatProvider));
+        Append(point.X);
+        Append(point.Y);
     }
+
+    private void EnsureCapacity(int capacity)
+    {
+        if (capacity <= _buffer.Length)
+        {
+            return;
+        }
+
+        int newCapacity = GetNewCapacity(capacity);
+        char[] newBuffer = ArrayPool<char>.Shared.Rent(newCapacity);
+
+        _buffer.AsSpan(0, _length).CopyTo(newBuffer);
+
+        (char[] toReturn, _buffer) = (_buffer, newBuffer);
+
+        ArrayPool<char>.Shared.Return(toReturn);
+    }
+
+    private int GetNewCapacity(int capacity)
+    {
+        int newCapacity = _buffer.Length * 2;
+
+        while ((uint)newCapacity < (uint)capacity) newCapacity *= 2;
+
+        if ((uint)newCapacity > Array.MaxLength) newCapacity = Array.MaxLength;
+
+        if (newCapacity < capacity) newCapacity = capacity;
+
+        return newCapacity;
+    }
+
+    private void Grow() => EnsureCapacity(_buffer.Length + 1);
 
     private void ThrowIfDisposed()
     {
-        if (_buffer is null)
-        {
-            throw new ObjectDisposedException(GetType().Name);
-        }
+        ObjectDisposedException.ThrowIf(_buffer is null, this);
     }
 
     private void VerifyFigure()
     {
-        if (_figuresCount == 0)
+        if (!_isFigureOpened)
         {
             throw new InvalidOperationException(Strings.StreamGeometry_NeedBeginFigure);
         }
@@ -217,10 +270,12 @@ internal sealed class StringStreamGeometryContext : CapacityStreamGeometryContex
 
     private void FinishFigure()
     {
-        if (_figuresCount == 0)
+        if (!_isFigureOpened)
         {
             return;
         }
+
+        _isFigureOpened = false;
 
         if (_isClosed)
         {

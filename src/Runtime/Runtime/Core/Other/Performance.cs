@@ -21,10 +21,8 @@ namespace CSHTML5.Internal
 
         public static void Counter(string name, double initialTime)
         {
-            string sName = OpenSilver.Interop.GetVariableStringForJS(name);
-            string sTime = initialTime.ToInvariantString();
             OpenSilver.Interop.ExecuteJavaScriptVoid(
-                $"osjs.addToPerformanceCounters({sName}, {sTime})");
+                $"osjs.addToPerformanceCounters(\"{JS.Escape(name)}\", {initialTime})");
         }
     }
 }

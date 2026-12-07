@@ -13,11 +13,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Text;
 using System.Threading.Tasks;
 
 namespace OpenSilver
 {
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public class BulkExecuteJavascriptAsync
     {
         private readonly List<IDisposable> _disposables = new List<IDisposable>();
@@ -28,6 +30,12 @@ namespace OpenSilver
             _javascript = new StringBuilder();
         }
 
+        public IDisposable AddJavascriptAsync(string javascript, params ReadOnlySpan<object> variables)
+        {
+            return AddDisposable(Interop.ExecuteJavaScriptAsync(javascript, variables));
+        }
+
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public IDisposable AddJavascriptAsync(string javascript, params object[] variables)
         {
             return AddDisposable(Interop.ExecuteJavaScriptAsync(javascript, variables));

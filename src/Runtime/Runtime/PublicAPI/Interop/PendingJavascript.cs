@@ -14,7 +14,6 @@
 using System;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Threading;
 using DotNetForHtml5;
 using OpenSilver.Buffers;
 
@@ -22,10 +21,6 @@ namespace CSHTML5.Internal
 {
     internal interface IPendingJavascript
     {
-        void AcquireLock();
-
-        void ReleaseLock();
-
         void Flush();
 
         object ExecuteJavaScript(string javascript, int referenceId, bool wantsResult);
@@ -34,25 +29,21 @@ namespace CSHTML5.Internal
     internal sealed class PendingJavascript : IPendingJavascript
     {
         private readonly INativeMethods _nativeMethods;
-        private readonly CharArrayBuilder _charArrayBuilder;
+        private readonly JSBuffer _jsBuffer;
 
-        public PendingJavascript(INativeMethods nativeMethods, CharArrayBuilder buffer)
+        public PendingJavascript(INativeMethods nativeMethods, JSBuffer jsBuffer)
         {
             ArgumentNullException.ThrowIfNull(nativeMethods);
-            ArgumentNullException.ThrowIfNull(buffer);
+            ArgumentNullException.ThrowIfNull(jsBuffer);
 
             _nativeMethods = nativeMethods;
-            _charArrayBuilder = buffer;
+            _jsBuffer = jsBuffer;
         }
-
-        public void AcquireLock() { }
-
-        public void ReleaseLock() { }
 
         public void Flush()
         {
-            Span<char> text = _charArrayBuilder.Buffer.AsSpan(0, _charArrayBuilder.Length);
-            _charArrayBuilder.Reset();
+            Span<char> text = _jsBuffer.WrittenSpan;
+            _jsBuffer.Clear();
             _nativeMethods.InvokePendingJS(MemoryMarshal.AsBytes(text));
         }
 
@@ -68,21 +59,16 @@ namespace CSHTML5.Internal
     internal sealed class PendingJavascriptSimulator : IPendingJavascript
     {
         private readonly IJavaScriptExecutionHandler _jsExecutionHandler;
-        private readonly object _sync = new();
-        private readonly CharArrayBuilder _charArrayBuilder;
+        private readonly JSBuffer _jsBuffer;
 
-        public PendingJavascriptSimulator(IJavaScriptExecutionHandler jsExecutionHandler, CharArrayBuilder buffer)
+        public PendingJavascriptSimulator(IJavaScriptExecutionHandler jsExecutionHandler, JSBuffer jsBuffer)
         {
             ArgumentNullException.ThrowIfNull(jsExecutionHandler);
-            ArgumentNullException.ThrowIfNull(buffer);
+            ArgumentNullException.ThrowIfNull(jsBuffer);
 
             _jsExecutionHandler = jsExecutionHandler;
-            _charArrayBuilder = buffer;
+            _jsBuffer = jsBuffer;
         }
-
-        public void AcquireLock() => Monitor.Enter(_sync);
-
-        public void ReleaseLock() => Monitor.Exit(_sync);
 
         public void Flush()
         {
@@ -167,12 +153,12 @@ namespace CSHTML5.Internal
         {
             try
             {
-                AcquireLock();
-                return _charArrayBuilder.ToStringAndClear();
+                _jsBuffer.EnterLock();
+                return _jsBuffer.ToStringAndClear();
             }
             finally
             {
-                ReleaseLock();
+                _jsBuffer.ExitLock();
             }
         }
     }

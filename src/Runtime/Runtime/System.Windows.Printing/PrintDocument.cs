@@ -11,6 +11,7 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Types;
 using System.Security;
 
 namespace System.Windows.Printing
@@ -34,7 +35,7 @@ namespace System.Windows.Printing
     /// </remarks>
     public partial class PrintDocument : DependencyObject
     {
-        private static object _printDocumentNative;
+        private static JSObjectRef _printDocumentNative;
 
         static PrintDocument()
         {
@@ -165,7 +166,7 @@ namespace System.Windows.Printing
 
         private static void InitializePrintDocumentNative()
         {
-            _printDocumentNative ??= OpenSilver.Interop.ExecuteJavaScript(
+            _printDocumentNative ??= (JSObjectRef)OpenSilver.Interop.ExecuteJavaScript(
 @"(function () {
   function addStyle() {
     var element = document.createElement('style')

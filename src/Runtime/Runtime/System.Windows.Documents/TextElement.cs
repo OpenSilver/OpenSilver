@@ -12,9 +12,9 @@
 \*====================================================================================*/
 
 using CSHTML5.Internal;
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Documents;
-using System.Text;
 using System.Windows.Markup;
 using System.Windows.Media;
 
@@ -633,7 +633,7 @@ public abstract class TextElement : UIElement
 
     internal virtual ITextContainer OnCreateTextContainer() => EmptyTextContainer.Instance;
 
-    internal virtual void AppendHtml(StringBuilder builder) { }
+    internal virtual void WriteHtml(JSBufferWriter writer) { }
 
     internal override sealed void SetPointerEvents(bool hitTestable) { }
 

@@ -209,13 +209,7 @@ namespace System.Windows.Controls
                 var task = source.GetDataStringAsync(this);
                 if (task.IsCompletedSuccessfully)
                 {
-                    string value = task.Result;
-                    if (!string.IsNullOrEmpty(value))
-                    {
-                        value = INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(value);
-                    }
-
-                    _imageDiv.SetAttribute("src", value ?? string.Empty);
+                    _imageDiv.SetAttribute("src", JS.Escape(task.Result));
                 }
             }
             else

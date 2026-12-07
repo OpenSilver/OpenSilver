@@ -23,8 +23,7 @@ internal static class DOMEvents
         internal static JavaScriptCallback AddEventListener(string eventName, Delegate d)
         {
             var callback = JavaScriptCallback.Create(d);
-            Interop.ExecuteJavaScriptVoidAsync(
-                $"window.addEventListener('{eventName}', {Interop.GetVariableStringForJS(callback)})");
+            Interop.ExecuteJavaScriptVoidAsync($"window.addEventListener('{eventName}', {callback})");
             return callback;
         }
     }
@@ -34,8 +33,7 @@ internal static class DOMEvents
         internal static JavaScriptCallback AddEventListener(string eventName, Delegate d)
         {
             var callback = JavaScriptCallback.Create(d);
-            Interop.ExecuteJavaScriptVoidAsync(
-                $"document.addEventListener('{eventName}', {Interop.GetVariableStringForJS(callback)})");
+            Interop.ExecuteJavaScriptVoidAsync($"document.addEventListener('{eventName}', {callback})");
             return callback;
         }
     }

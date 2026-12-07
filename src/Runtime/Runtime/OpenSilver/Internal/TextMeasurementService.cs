@@ -15,10 +15,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
-using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using OpenSilver.Buffers;
 using OpenSilver.Internal.Media;
 
 namespace OpenSilver.Internal;
@@ -42,11 +42,18 @@ internal sealed class TextMeasurementService
                             double maxWidth,
                             string emptyVal)
     {
-        string strMaxWidth = (double.IsNaN(maxWidth) || double.IsInfinity(maxWidth))
-            ? string.Empty : $"{maxWidth.ToInvariantString()}px";
+        string strTextSize;
 
-        string strTextSize = Interop.ExecuteJavaScriptString(
-            $"osjs.measureTextView('{_hostId}','{id}','{whiteSpace}','{overflowWrap}','{strMaxWidth}','{emptyVal}')");
+        if (double.IsNaN(maxWidth) || double.IsInfinity(maxWidth))
+        {
+            strTextSize = Interop.ExecuteJavaScriptString(
+                $"osjs.measureTextView('{_hostId}','{id}','{whiteSpace}','{overflowWrap}','','{emptyVal}')");
+        }
+        else
+        {
+            strTextSize = Interop.ExecuteJavaScriptString(
+                $"osjs.measureTextView('{_hostId}','{id}','{whiteSpace}','{overflowWrap}','{maxWidth}px','{emptyVal}')");
+        }
 
         int index = strTextSize.IndexOf('|');
         if (index > -1)
@@ -61,10 +68,10 @@ internal sealed class TextMeasurementService
     public Size MeasureTextBlock(TextBlock textblock)
     {
         (string whiteSpace, string overflowWrap) = UIElementHelpers.ToCssTextWrapping(textblock.TextWrapping);
-        string lineHeight = FontProperties.ToCssLineHeight(textblock.LineHeight);
+        JSFormattable<double> lineHeight = FontProperties.ToCssLineHeight(textblock.LineHeight);
         string lineStackingStrategy = FontProperties.ToCssLineStackingStrategy(textblock.LineStackingStrategy);
-        string maxWidth = GetWidthConstraint(textblock);
-        string innerHTML = BuildInnerHtml(textblock);
+        JSFormattable<TextBlock> maxWidth = new(textblock, WriteWidthConstraint);
+        JSFormattable<TextBlock> innerHTML = new(textblock, WriteInnerHtml);
 
         string size = Interop.ExecuteJavaScriptString(
             $"osjs.measureTextBlock('{_hostId}','{innerHTML}','{whiteSpace}','{overflowWrap}','{lineHeight}','{lineStackingStrategy}','{maxWidth}')",
@@ -79,17 +86,15 @@ internal sealed class TextMeasurementService
         }
         return new Size(0, 0);
 
-        static string BuildInnerHtml(TextBlock tb)
+        static void WriteInnerHtml(TextBlock tb, JSBufferWriter writer)
         {
-            StringBuilder builder = StringBuilderCache.Acquire();
             foreach (Inline inline in tb.Inlines.InternalItems)
             {
-                inline.AppendHtml(builder);
+                inline.WriteHtml(writer);
             }
-            return StringBuilderCache.GetStringAndRelease(builder);
         }
 
-        static string GetWidthConstraint(TextBlock tb)
+        static void WriteWidthConstraint(TextBlock tb, JSBufferWriter writer)
         {
             if (tb.TextWrapping is TextWrapping.Wrap or TextWrapping.WrapWithOverflow)
             {
@@ -97,33 +102,41 @@ internal sealed class TextMeasurementService
                 if (!double.IsNaN(width))
                 {
                     Thickness padding = tb.Padding;
-                    return $"{Math.Max(0, width - padding.Left - padding.Right).ToInvariantString()}px";
+                    writer.WriteJavaScriptFormattable(CSS.Px(Math.Max(0, width - padding.Left - padding.Right)));
                 }
             }
-
-            return string.Empty;
         }
     }
 
     public double MeasureBaseline(IEnumerable<FontProperties> fonts)
     {
         bool isFirst = true;
-        StringBuilder builder = StringBuilderCache.Acquire();
+
+        var builder = new JSBufferBuilder(512);
+        var writer = new JSBufferWriter(ref builder);
+
         foreach (FontProperties font in fonts)
         {
             if (!isFirst)
             {
-                builder.Append(',');
+                writer.WriteSpanFormattable(',');
             }
 
             isFirst = false;
 
-            builder.Append('\'');
-            font.AppendCssFont(builder);
-            builder.Append('\'');
+            writer.WriteSpanFormattable('\'');
+            font.AppendCssFont(writer);
+            writer.WriteSpanFormattable('\'');
         }
 
-        return Interop.ExecuteJavaScriptDouble(
-            $"osjs.measureBaseline('{_hostId}',{StringBuilderCache.GetStringAndRelease(builder)})", false);
+        try
+        {
+            return Interop.ExecuteJavaScriptDouble(
+                $"osjs.measureBaseline('{_hostId}',{builder.WrittenSpan})", false);
+        }
+        finally
+        {
+            builder.Dispose();
+        }
     }
 }

@@ -12,53 +12,60 @@
 *  
 \*====================================================================================*/
 
-namespace System.Windows.Browser
+using OpenSilver.Internal;
+
+namespace System.Windows.Browser;
+
+internal sealed class EventSubscriber
 {
-    internal sealed class EventSubscriber
+    private readonly string _scriptKey;
+    private readonly string _functionName;
+
+    public EventSubscriber(string scriptKey, string functionName)
     {
-        private string _scriptKey;
-        private string _functionName;
+        _scriptKey = scriptKey;
+        _functionName = functionName;
+    }
 
-        public EventSubscriber(string scriptKey, string functionName)
-        {
-            _scriptKey = scriptKey;
-            _functionName = functionName;
-        }
+    public void OnRaised0()
+    {
+        OpenSilver.Interop.ExecuteJavaScriptVoid(
+            $"osjs.browserService.callScriptableObjectEvent(\"{JS.Escape(_scriptKey)}\", \"{JS.Escape(_functionName)}\", [])",
+            false);
+    }
 
-        public void OnRaised0()
-        {
-            OpenSilver.Interop.ExecuteJavaScriptVoid("osjs.browserService.callScriptableObjectEvent($0, $1, [])", flushQueue:false, 
-                _scriptKey, _functionName);
-        }
+    public void OnRaised1(object obj1)
+    {
+        OpenSilver.Interop.ExecuteJavaScriptVoid(
+            $"osjs.browserService.callScriptableObjectEvent(\"{JS.Escape(_scriptKey)}\", \"{JS.Escape(_functionName)}\", [{JS.Any(obj1)}])",
+            false);
+    }
 
-        public void OnRaised1(object obj1)
-        {
-            OpenSilver.Interop.ExecuteJavaScriptVoid("osjs.browserService.callScriptableObjectEvent($0, $1, [$2])", flushQueue:false, 
-                _scriptKey, _functionName, obj1);
-        }
+    public void OnRaised2(object obj1, object obj2)
+    {
+        OpenSilver.Interop.ExecuteJavaScriptVoid(
+            $"osjs.browserService.callScriptableObjectEvent(\"{JS.Escape(_scriptKey)}\", \"{JS.Escape(_functionName)}\", [{JS.Any(obj1)}, {JS.Any(obj2)}])",
+            false);
+    }
 
-        public void OnRaised2(object obj1, object obj2)
-        {
-            OpenSilver.Interop.ExecuteJavaScriptVoid("osjs.browserService.callScriptableObjectEvent($0, $1, [$2, $3])", flushQueue:false, 
-                _scriptKey, _functionName, obj1, obj2);
-        }
+    public void OnRaised3(object obj1, object obj2, object obj3)
+    {
+        OpenSilver.Interop.ExecuteJavaScriptVoid(
+            $"osjs.browserService.callScriptableObjectEvent(\"{JS.Escape(_scriptKey)}\", \"{JS.Escape(_functionName)}\", [{JS.Any(obj1)}, {JS.Any(obj2)}, {JS.Any(obj3)}])",
+            false);
+    }
 
-        public void OnRaised3(object obj1, object obj2, object obj3)
-        {
-            OpenSilver.Interop.ExecuteJavaScriptVoid("osjs.browserService.callScriptableObjectEvent($0, $1, [$2, $3, $4])", flushQueue:false, 
-                _scriptKey, _functionName, obj1, obj2, obj3);
-        }
+    public void OnRaised4(object obj1, object obj2, object obj3, object obj4)
+    {
+        OpenSilver.Interop.ExecuteJavaScriptVoid(
+            $"osjs.browserService.callScriptableObjectEvent(\"{JS.Escape(_scriptKey)}\", \"{JS.Escape(_functionName)}\", [{JS.Any(obj1)}, {JS.Any(obj2)}, {JS.Any(obj3)}, {JS.Any(obj4)}])",
+            false);
+    }
 
-        public void OnRaised4(object obj1, object obj2, object obj3, object obj4)
-        {
-            OpenSilver.Interop.ExecuteJavaScriptVoid("osjs.browserService.callScriptableObjectEvent($0, $1, [$2, $3, $4, $5])", flushQueue:false, 
-                _scriptKey, _functionName, obj1, obj2, obj3, obj4);
-        }
-
-        public void OnRaised5(object obj1, object obj2, object obj3, object obj4, object obj5)
-        {
-            OpenSilver.Interop.ExecuteJavaScriptVoid("osjs.browserService.callScriptableObjectEvent($0, $1, [$2, $3, $4, $5, $6])", flushQueue:false, 
-                _scriptKey, _functionName, obj1, obj2, obj3, obj4, obj5);
-        }
+    public void OnRaised5(object obj1, object obj2, object obj3, object obj4, object obj5)
+    {
+        OpenSilver.Interop.ExecuteJavaScriptVoid(
+            $"osjs.browserService.callScriptableObjectEvent(\"{JS.Escape(_scriptKey)}\", \"{JS.Escape(_functionName)}\", [{JS.Any(obj1)}, {JS.Any(obj2)}, {JS.Any(obj3)}, {JS.Any(obj4)}, {JS.Any(obj5)}])",
+            false);
     }
 }

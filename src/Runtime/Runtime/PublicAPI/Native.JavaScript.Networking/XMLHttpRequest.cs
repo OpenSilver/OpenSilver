@@ -13,10 +13,12 @@
 \*====================================================================================*/
 
 
+using CSHTML5.Internal;
+using CSHTML5.Types;
+using OpenSilver.Internal;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
-using System.Windows.Input;
 
 namespace CSHTML5.Native.JavaScript.Networking
 {
@@ -42,7 +44,7 @@ namespace CSHTML5.Native.JavaScript.Networking
         private const int _defaultTimeOut = 2000;
 
         private TaskCompletionSource<string> _tcs;
-        private object _xmlHttpRequest;
+        private JSObjectRef _xmlHttpRequest;
 
         public Uri Uri { get; set; }
         public string Method { get; set; }
@@ -69,7 +71,7 @@ namespace CSHTML5.Native.JavaScript.Networking
 
         public string Execute()
         {
-            object xhr = NewHttpRequest();
+            JSObjectRef xhr = NewHttpRequest();
 
             Open(xhr, this.Method, this.Uri.ToString(), isAsync: false);
             foreach (var kv in this.Headers)
@@ -79,8 +81,7 @@ namespace CSHTML5.Native.JavaScript.Networking
 
             CheckStatusAndThrow(xhr);
 
-            object responseObject = GetResponse(xhr);
-            return responseObject != null ? responseObject.ToString() : null;
+            return GetResponse(xhr);
         }
 
         public Task<string> ExecuteAsync(int timeOut = _defaultTimeOut)
@@ -115,8 +116,7 @@ namespace CSHTML5.Native.JavaScript.Networking
             var exception = CheckStatus(_xmlHttpRequest);
             if (exception == null)
             {
-                object responseObject = GetResponse(_xmlHttpRequest);
-                var response = responseObject != null ? responseObject.ToString() : null;
+                var response = GetResponse(_xmlHttpRequest);
                 _tcs.SetResult(response);
             }
             else
@@ -147,14 +147,14 @@ namespace CSHTML5.Native.JavaScript.Networking
             _tcs.SetException(exception);
         }
 
-        private void CheckStatusAndThrow(object xhr)
+        private void CheckStatusAndThrow(JSObjectRef xhr)
         {
             var exception = CheckStatus(xhr);
             if (exception != null)
                 throw exception;
         }
 
-        private Exception CheckStatus(object xhr)
+        private Exception CheckStatus(JSObjectRef xhr)
         {
             //TODO: test and implement all cases
             var readState = GetReadyState(xhr);
@@ -191,90 +191,66 @@ namespace CSHTML5.Native.JavaScript.Networking
             return null;
         }
 
-        private object NewHttpRequest() => OpenSilver.Interop.ExecuteJavaScript("new XMLHttpRequest()");
+        private JSObjectRef NewHttpRequest() => (JSObjectRef)OpenSilver.Interop.ExecuteJavaScript("new XMLHttpRequest()");
 
-        private void SetTimout(object xmlHttpRequest, int timeOut)
+        private void SetTimout(JSObjectRef xmlHttpRequest, int timeOut)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sTimeout = OpenSilver.Interop.GetVariableStringForJS(timeOut);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.timeout = {sTimeout}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.timeout = {timeOut}");
         }
 
-        private void SetRequestHeader(object xmlHttpRequest, string key, string header)
+        private void SetRequestHeader(JSObjectRef xmlHttpRequest, string key, string header)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sKey = OpenSilver.Interop.GetVariableStringForJS(key);
-            string sHeader = OpenSilver.Interop.GetVariableStringForJS(header);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.setRequestHeader({sKey}, {sHeader})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.setRequestHeader(\"{JS.Escape(key)}\", \"{JS.Escape(header)}\")");
         }
 
-        private void OnLoad(object xmlHttpRequest, Action<object> onLoad)
+        private void OnLoad(JSObjectRef xmlHttpRequest, Action<object> onLoad)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(onLoad);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.onload = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.onload = {JavaScriptCallback.Create(onLoad)}");
         }
 
-        private void OnProgress(object xmlHttpRequest, Action<object> onProgress)
+        private void OnProgress(JSObjectRef xmlHttpRequest, Action<object> onProgress)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(onProgress);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.onprogress = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.onprogress = {JavaScriptCallback.Create(onProgress)}");
         }
 
-        private void OnError(object xmlHttpRequest, Action<object> onError)
+        private void OnError(JSObjectRef xmlHttpRequest, Action<object> onError)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(onError);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.onerror = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.onerror = {JavaScriptCallback.Create(onError)}");
         }
 
-        private void OnAbort(object xmlHttpRequest, Action<object> onAbort)
+        private void OnAbort(JSObjectRef xmlHttpRequest, Action<object> onAbort)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(onAbort);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.onabort = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.onabort = {JavaScriptCallback.Create(onAbort)}");
         }
 
-        private void OnTimeOut(object xmlHttpRequest, Action<object> onTimeOut)
+        private void OnTimeOut(JSObjectRef xmlHttpRequest, Action<object> onTimeOut)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(onTimeOut);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.ontimeout = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.ontimeout = {JavaScriptCallback.Create(onTimeOut)}");
         }
 
-        private void Open(object xmlHttpRequest, string method, string address, bool isAsync)
+        private void Open(JSObjectRef xmlHttpRequest, string method, string address, bool isAsync)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sMethod = OpenSilver.Interop.GetVariableStringForJS(method);
-            string sAddress = OpenSilver.Interop.GetVariableStringForJS(address);
-            string sAsync = OpenSilver.Interop.GetVariableStringForJS(isAsync);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.open({sMethod}, {sAddress}, {sAsync})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.open(\"{JS.Escape(method)}\", \"{JS.Escape(address)}\", {isAsync})");
         }
 
-        private static void Send(object xmlHttpRequest, string body)
+        private static void Send(JSObjectRef xmlHttpRequest, string body)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sBody = OpenSilver.Interop.GetVariableStringForJS(body ?? "");
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.send({sBody})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.send(\"{JS.Escape(body)}\")");
         }
 
-        private static XhrReadyState GetReadyState(object xmlHttpRequest)
+        private static XhrReadyState GetReadyState(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return (XhrReadyState)OpenSilver.Interop.ExecuteJavaScriptInt32($"{sRequest}.readyState");
+            return (XhrReadyState)OpenSilver.Interop.ExecuteJavaScriptInt32($"{xmlHttpRequest}.readyState");
         }
 
-        private static int GetStatus(object xmlHttpRequest)
+        private static int GetStatus(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return OpenSilver.Interop.ExecuteJavaScriptInt32($"{sRequest}.status");
+            return OpenSilver.Interop.ExecuteJavaScriptInt32($"{xmlHttpRequest}.status");
         }
 
-        private static string GetResponse(object xmlHttpRequest)
+        private static string GetResponse(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return OpenSilver.Interop.ExecuteJavaScriptString($"{sRequest}.responseText");
+            return OpenSilver.Interop.ExecuteJavaScriptString($"{xmlHttpRequest}.responseText");
         }
     }
 }

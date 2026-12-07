@@ -20,6 +20,7 @@ using OpenSilver.Internal;
 using System;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using System.Windows;
@@ -34,7 +35,7 @@ public static partial class Interop
 {
     private static readonly ReferenceIDGenerator _refIdGenerator = new();
     private static readonly SynchronyzedStore<string> _javascriptCallsStore = new();
-    private static readonly CharArrayBuilder _buffer = new();
+    private static JSBuffer _jsBuffer;
 
     private static int _dumpAllJavascriptObjectsEveryMs;
     private static bool _isDispatcherPending;
@@ -94,12 +95,14 @@ public static partial class Interop
         if (jsRuntime is INativeMethods nativeMethods)
         {
             NativeMethods = nativeMethods;
-            JavaScriptRuntime = new PendingJavascript(nativeMethods, _buffer);
+            _jsBuffer = new JSBuffer(false);
+            JavaScriptRuntime = new PendingJavascript(nativeMethods, _jsBuffer);
         }
         else
         {
             NativeMethods = new UnimplementedNativeMethods();
-            JavaScriptRuntime = new PendingJavascriptSimulator(jsRuntime, _buffer);
+            _jsBuffer = new JSBuffer(true);
+            JavaScriptRuntime = new PendingJavascriptSimulator(jsRuntime, _jsBuffer);
         }
     }
 
@@ -112,41 +115,37 @@ public static partial class Interop
         return t1;
     }
 
-    internal static void ExecuteJavaScriptVoid(string javascript, bool flushQueue)
-        => ExecuteJavaScriptSync(javascript, -1, false, flushQueue);
-
-    internal static void ExecuteJavaScriptVoid(string format, bool flushQueue, params object[] variables)
+    public static void ExecuteJavaScriptVoid(string javascript, params ReadOnlySpan<object> variables)
     {
-        string javascript = FormatArguments(format, variables);
-        ExecuteJavaScriptVoid(javascript, flushQueue);
+        javascript = FormatArguments(javascript, variables);
+        ExecuteJavaScriptVoid(javascript, true);
     }
 
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static void ExecuteJavaScriptVoid(string javascript, params object[] variables)
-        => ExecuteJavaScriptVoid(javascript, false, variables);
+        => ExecuteJavaScriptVoid(javascript, variables.AsSpan());
 
-    public static void ExecuteJavaScriptVoid(string javascript)
-        => ExecuteJavaScriptVoid(javascript, true);
-
-    public static void ExecuteJavaScriptVoidAsync(string javascript, params object[] variables)
+    public static void ExecuteJavaScriptVoidAsync(string javascript, params ReadOnlySpan<object> variables)
     {
         javascript = FormatArguments(javascript, variables);
         ExecuteJavaScriptVoidAsync(javascript);
     }
 
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    public static void ExecuteJavaScriptVoidAsync(string javascript, params object[] variables)
+        => ExecuteJavaScriptVoidAsync(javascript, variables.AsSpan());
+
     public static void ExecuteJavaScriptVoidAsync(string javascript)
     {
-        JavaScriptRuntime.AcquireLock();
-        _buffer.AppendLine(javascript);
-        JavaScriptRuntime.ReleaseLock();
+        _jsBuffer.EnterLock();
+        _jsBuffer.AppendLine(javascript);
+        _jsBuffer.ExitLock();
         BeginInvokeJavaScript();
     }
 
-    internal static void ExecuteJavaScriptVoidAsync(ref AppendInterpolatedStringHandler _)
-    {
-        _buffer.AppendLine();
-        JavaScriptRuntime.ReleaseLock();
-        BeginInvokeJavaScript();
-    }
+    internal static void ExecuteJavaScriptVoidAsync(ref AppendJSInterpolatedStringHandler handler) => handler.Close();
+
+    internal static AsyncJSScope CreateAsyncJSScope() => new();
 
     private static void BeginInvokeJavaScript()
     {
@@ -169,7 +168,10 @@ public static partial class Interop
     /// <param name="javascript">The JavaScript code to execute.</param>
     /// <returns>The result, if any, of the JavaScript call.</returns>
     public static IDisposable ExecuteJavaScript(string javascript)
-        => ExecuteJavaScriptCore(javascript);
+        => ExecuteJavaScriptCore(javascript, []);
+
+    internal static IDisposable ExecuteJavaScript(ref JSInterpolatedStringHandler handler)
+        => ExecuteJavaScriptCore(handler.ToStringAndClear(), []);
 
     /// <summary>
     /// Allows calling JavaScript code from within C#.
@@ -177,10 +179,20 @@ public static partial class Interop
     /// <param name="javascript">The JavaScript code to execute.</param>
     /// <param name="variables">The objects to use inside the JavaScript call.</param>
     /// <returns>The result, if any, of the JavaScript call.</returns>
+    public static IDisposable ExecuteJavaScript(string javascript, params ReadOnlySpan<object> variables)
+        => ExecuteJavaScriptCore(javascript, variables);
+
+    /// <summary>
+    /// Allows calling JavaScript code from within C#.
+    /// </summary>
+    /// <param name="javascript">The JavaScript code to execute.</param>
+    /// <param name="variables">The objects to use inside the JavaScript call.</param>
+    /// <returns>The result, if any, of the JavaScript call.</returns>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static IDisposable ExecuteJavaScript(string javascript, params object[] variables)
         => ExecuteJavaScriptCore(javascript, variables);
 
-    private static JSObjectRef ExecuteJavaScriptCore(string format, params object[] variables)
+    private static JSObjectRef ExecuteJavaScriptCore(string format, ReadOnlySpan<object> variables)
     {
         int referenceId = _refIdGenerator.NewId();
         string javascript = FormatArguments(format, variables);
@@ -195,17 +207,29 @@ public static partial class Interop
     /// </summary>
     /// <param name="javascript">The JavaScript code to execute.</param>
     public static IDisposable ExecuteJavaScriptAsync(string javascript)
-        => ExecuteJavaScriptAsyncCore(javascript);
+        => ExecuteJavaScriptAsyncCore(javascript, []);
+
+    internal static IDisposable ExecuteJavaScriptAsync(ref JSInterpolatedStringHandler handler)
+        => ExecuteJavaScriptAsyncCore(handler.ToStringAndClear(), []);
 
     /// <summary>
     /// Allows calling JavaScript code from within C#. The call will be asynchronous when run in the Simulator.
     /// </summary>
     /// <param name="javascript">The JavaScript code to execute.</param>
     /// <param name="variables">The objects to use inside the JavaScript call.</param>
+    public static IDisposable ExecuteJavaScriptAsync(string javascript, params ReadOnlySpan<object> variables)
+        => ExecuteJavaScriptAsyncCore(javascript, variables);
+
+    /// <summary>
+    /// Allows calling JavaScript code from within C#. The call will be asynchronous when run in the Simulator.
+    /// </summary>
+    /// <param name="javascript">The JavaScript code to execute.</param>
+    /// <param name="variables">The objects to use inside the JavaScript call.</param>
+    [EditorBrowsable(EditorBrowsableState.Never)]
     public static IDisposable ExecuteJavaScriptAsync(string javascript, params object[] variables)
         => ExecuteJavaScriptAsyncCore(javascript, variables);
 
-    private static JSObjectRef ExecuteJavaScriptAsyncCore(string format, params object[] variables)
+    private static JSObjectRef ExecuteJavaScriptAsyncCore(string format, ReadOnlySpan<object> variables)
     {
         int referenceId = _refIdGenerator.NewId();
         string javascript = FormatArguments(format, variables);
@@ -218,11 +242,22 @@ public static partial class Interop
     internal static Task<object> ExecuteJavaScriptAsync(string javascript, int referenceId, bool wantsResult)
         => Task.Run(() => ExecuteJavaScriptSync(javascript, referenceId, wantsResult, false));
 
+    public static void ExecuteJavaScriptVoid(string javascript) => ExecuteJavaScriptVoid(javascript, true);
+
+    internal static void ExecuteJavaScriptVoid(ref JSInterpolatedStringHandler handler, bool flushQueue = true)
+        => ExecuteJavaScriptVoid(handler.ToStringAndClear(), flushQueue);
+
+    private static void ExecuteJavaScriptVoid(string javascript, bool flushQueue)
+        => ExecuteJavaScriptSync(javascript, -1, false, flushQueue);
+
     internal static double ExecuteJavaScriptDouble(string javascript, bool flushQueue = true)
     {
         object value = ExecuteJavaScriptSync(javascript, -1, true, flushQueue);
         return ConvertJSResultToDouble(value);
     }
+
+    internal static double ExecuteJavaScriptDouble(ref JSInterpolatedStringHandler handler, bool flushQueue = true)
+        => ExecuteJavaScriptDouble(handler.ToStringAndClear(), flushQueue);
 
     internal static int ExecuteJavaScriptInt32(string javascript, bool flushQueue = true)
     {
@@ -230,11 +265,17 @@ public static partial class Interop
         return ConvertJSResultToInt32(value);
     }
 
+    internal static int ExecuteJavaScriptInt32(ref JSInterpolatedStringHandler handler, bool flushQueue = true)
+        => ExecuteJavaScriptInt32(handler.ToStringAndClear(), flushQueue);
+
     internal static uint ExecuteJavaScriptUInt32(string javascript, bool flushQueue = true)
     {
         object value = ExecuteJavaScriptSync(javascript, -1, true, flushQueue);
         return ConvertJSResultToUInt32(value);
     }
+
+    internal static uint ExecuteJavaScriptUInt32(ref JSInterpolatedStringHandler handler, bool flushQueue = true)
+        => ExecuteJavaScriptUInt32(handler.ToStringAndClear(), flushQueue);
 
     internal static string ExecuteJavaScriptString(string javascript, bool flushQueue = true)
     {
@@ -242,11 +283,17 @@ public static partial class Interop
         return ConvertJSResultToString(value);
     }
 
+    internal static string ExecuteJavaScriptString(ref JSInterpolatedStringHandler handler, bool flushQueue = true)
+        => ExecuteJavaScriptString(handler.ToStringAndClear(), flushQueue);
+
     internal static bool ExecuteJavaScriptBoolean(string javascript, bool flushQueue = true)
     {
         object value = ExecuteJavaScriptSync(javascript, -1, true, flushQueue);
         return ConvertJSResultToBoolean(value);
     }
+
+    internal static bool ExecuteJavaScriptBoolean(ref JSInterpolatedStringHandler handler, bool flushQueue = true)
+        => ExecuteJavaScriptBoolean(handler.ToStringAndClear(), flushQueue);
 
     private static object ExecuteJavaScriptSync(string javascript, int referenceId, bool wantsResult, bool flush)
     {
@@ -394,79 +441,106 @@ public static partial class Interop
     private static DateTime ConvertJSResultToDateTime(object value) =>
         IsRunningInTheSimulator ? JSObjectRef.ToDateTime(value) : Convert.ToDateTime(value);
 
-    internal static string FormatArguments(string format, params object[] variables)
+    internal static string FormatArguments(string format, ReadOnlySpan<object> args)
     {
-        // If the javascript code has references to previously obtained JavaScript objects,
-        // we replace those references with calls to the "osjs.getRef"
-        // dictionary.
-        // Note: we iterate in reverse order because, when we replace ""$" + i.ToString()", we
-        // need to replace "$10" before replacing "$1", otherwise it thinks that "$10" is "$1"
-        // followed by the number "0". To reproduce the issue, call "ExecuteJavaScript" passing
-        // 10 arguments and using "$10".
-        for (int i = variables.Length - 1; i >= 0; i--)
+        ReadOnlySpan<char> remaining = format;
+
+        int dollar;
+
+        if (args.IsEmpty || (dollar = remaining.IndexOf('$')) == -1)
         {
-            format = format.Replace($"${i}", GetVariableStringForJS(variables[i]));
+            return format;
         }
 
-        return format;
-    }
+        ReadOnlySpan<object> arguments = ProcessArguments(args);
 
-    internal static string GetVariableStringForJS(object variable)
-    {
-        if (variable is Delegate d)
+        var builder = new JSBufferBuilder();
+        var writer = new JSBufferWriter(ref builder);
+
+        do
         {
-            variable = JavaScriptCallback.Create(d);
+            writer.Write(remaining.Slice(0, dollar));
+            remaining = remaining.Slice(dollar + 1);
+
+            int argIndex = ReadArgumentIndex(ref remaining, arguments.Length);
+            if (argIndex >= 0)
+            {
+                writer.WriteJavaScriptFormattable(JS.Any(arguments[argIndex]));
+                continue;
+            }
+
+            writer.Write("$");
+        }
+        while ((dollar = remaining.IndexOf('$')) >= 0);
+
+        writer.Write(remaining);
+
+        return builder.ToStringAndDispose();
+
+        static ReadOnlySpan<object> ProcessArguments(ReadOnlySpan<object> arguments)
+        {
+            object[] converted = null;
+
+            for (int i = 0; i < arguments.Length; i++)
+            {
+                if (arguments[i] is Delegate d)
+                {
+                    converted ??= arguments.ToArray();
+                    converted[i] = JavaScriptCallback.Create(d);
+                }
+            }
+
+            return converted ?? arguments;
         }
 
-        if (variable is IJavaScriptConvertible jsConvertible)
+        static int ReadArgumentIndex(ref ReadOnlySpan<char> s, int count)
         {
-            return GetVariableStringForJS(jsConvertible);
+            int index = -1;
+            int pos = 0;
+
+            while (pos < s.Length)
+            {
+                char c = s[pos];
+
+                if (!char.IsAsciiDigit(c))
+                {
+                    break;
+                }
+
+                int newIndex = int.Parse(s.Slice(0, pos + 1), CultureInfo.InvariantCulture);
+                if (newIndex >= count)
+                {
+                    break;
+                }
+
+                index = newIndex;
+                pos++;
+
+                if (index == 0)
+                {
+                    break;
+                }
+            }
+
+            if (pos > 0)
+            {
+                s = s.Slice(pos);
+                return index;
+            }
+
+            return -1;
         }
-        else if (variable == null)
-        {
-            //--------------------
-            // Null
-            //--------------------
-
-            return "null";
-        }
-        else
-        {
-            //--------------------
-            // Simple value types or other objects
-            // (note: this includes objects that
-            // override the "ToString" method, such
-            // as the class "Uri")
-            //--------------------
-
-            return INTERNAL_HtmlDomManager.ConvertToStringToUseInJavaScriptCode(variable);
-        }
-    }
-
-    internal static string GetVariableStringForJS(string s)
-    {
-        if (s is null)
-        {
-            return "null";
-        }
-
-        return $"\"{INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(s)}\"";
-    }
-
-    internal static string GetVariableStringForJS<T>(T jsObject)
-        where T : IJavaScriptConvertible
-    {
-        Debug.Assert(jsObject is not null);
-        return jsObject.ToJavaScriptString();
     }
 
     internal static string WrapReferenceIdInJavascriptCall(string javascript, int referenceId)
     {
         // Change the JS code to call ShowErrorMessage in case of error:
-        string errorCallBackId = _javascriptCallsStore.Add(javascript).ToString();
+        int errorCallBackId = _javascriptCallsStore.Add(javascript);
 
-        javascript = $"osjs.callScriptSafe(\"{referenceId}\",\"{INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(javascript)}\",{errorCallBackId})";
-        return javascript;
+        var builder = new JSBufferBuilder(512);
+        var writer = new JSBufferWriter(ref builder);
+        writer.Write($"osjs.callScriptSafe(\"{referenceId}\",\"{JS.Escape(javascript)}\",{errorCallBackId})");
+        return builder.ToStringAndDispose();
     }
 
     internal static string GetJavaScript(int id) => _javascriptCallsStore.Get(id);
@@ -514,22 +588,63 @@ public static partial class Interop
         return ((JSObjectRef)jsObject).IsNull();
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [InterpolatedStringHandler]
-    internal ref struct AppendInterpolatedStringHandler
+    internal readonly ref struct AsyncJSScope : IDisposable
     {
-        public AppendInterpolatedStringHandler(int literalLength, int formattedCount)
+        private readonly JSBufferWriter _writer;
+
+        public AsyncJSScope()
         {
-            JavaScriptRuntime.AcquireLock();
+            _writer = _jsBuffer.GetWriter();
+            _jsBuffer.EnterLock();
         }
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void AppendLiteral(string value) => _buffer.Append(value);
+        public JSBufferWriter Writer => _writer;
 
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void AppendFormatted(string value) => _buffer.Append(value);
+        public void Dispose()
+        {
+            _jsBuffer.AppendLine();
+            _jsBuffer.ExitLock();
+            BeginInvokeJavaScript();
+        }
+    }
 
-        public void AppendFormatted<T>(T value) => _buffer.Append(value.ToString());
+    [EditorBrowsable(EditorBrowsableState.Never)]
+    [InterpolatedStringHandler]
+    internal ref struct AppendJSInterpolatedStringHandler
+    {
+        public AppendJSInterpolatedStringHandler(int literalLength, int formattedCount)
+        {
+            _jsBuffer.EnterLock();
+        }
+
+        public readonly void AppendLiteral(string value) => _jsBuffer.Append(value);
+        public readonly void AppendFormatted(string value) => _jsBuffer.Append(value);
+        public readonly void AppendFormatted(scoped ReadOnlySpan<char> value) => _jsBuffer.Append(value);
+        public readonly void AppendFormatted<T>(T value) => _jsBuffer.Append(value);
+        public readonly void AppendFormatted(bool value) => _jsBuffer.Append(value);
+
+        // ISpanFormattable overloads
+        public readonly void AppendFormatted(float value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(double value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(sbyte value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(byte value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(short value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(ushort value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(int value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(uint value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(long value) => _jsBuffer.AppendSpanFormattable(value);
+        public readonly void AppendFormatted(ulong value) => _jsBuffer.AppendSpanFormattable(value);
+
+        // IJavaScriptFormattable overloads
+        public readonly void AppendFormatted<TState>(JSFormattable<TState> value) => _jsBuffer.AppendJavaScriptFormattable(value);
+        public readonly void AppendFormatted(HtmlElementReference value) => _jsBuffer.AppendJavaScriptFormattable(value);
+
+        public readonly void Close()
+        {
+            _jsBuffer.AppendLine();
+            _jsBuffer.ExitLock();
+            BeginInvokeJavaScript();
+        }
     }
 
     private sealed class UnimplementedNativeMethods : INativeMethods

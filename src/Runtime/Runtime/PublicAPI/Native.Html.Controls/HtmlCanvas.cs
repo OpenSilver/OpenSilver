@@ -13,6 +13,7 @@
 
 using CSHTML5.Internal;
 using CSHTML5.Native.Html.Input;
+using CSHTML5.Types;
 using OpenSilver;
 using System;
 using System.Collections.Generic;
@@ -47,7 +48,7 @@ namespace CSHTML5.Native.Html.Controls
     public class HtmlCanvas : FrameworkElement
     {
         private HtmlElementReference _jsCanvas;
-        private object _jsContext2d;
+        private JSObjectRef _jsContext2d;
         private ElementStyle _currentDrawingStyle;
 
         /// <summary>
@@ -314,8 +315,7 @@ namespace CSHTML5.Native.Html.Controls
 
             // Use the div2 as the js canvas object
             _jsCanvas = div1;
-            _jsContext2d = OpenSilver.Interop.ExecuteJavaScriptAsync(
-                $"document.getElementById('{_jsCanvas.Uid}').getContext('2d')");
+            _jsContext2d = (JSObjectRef)OpenSilver.Interop.ExecuteJavaScriptAsync($"{_jsCanvas}.getContext('2d')");
 
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                 $"osjs.addListener('{_jsCanvas.Uid}', 'selectstart', function (e) {{ e.preventDefault(); }})");

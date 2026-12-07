@@ -397,7 +397,7 @@ internal class ByteStreamGeometryContext : CapacityStreamGeometryContext
 
         while ((uint)newCapacity < (uint)capacity) newCapacity *= 2;
 
-        if ((uint)newCapacity > c_maxChunkSize) newCapacity = c_maxChunkSize;
+        if ((uint)newCapacity > Array.MaxLength) newCapacity = Array.MaxLength;
 
         if (newCapacity < capacity) newCapacity = capacity;
 
@@ -591,5 +591,4 @@ internal class ByteStreamGeometryContext : CapacityStreamGeometryContext
     private uint _lastFigureSize = 0;
 
     private const int c_defaultChunkSize = 2 * 1024;
-    private const int c_maxChunkSize = 0X7FFFFFC7; // Array.MaxLength
 }

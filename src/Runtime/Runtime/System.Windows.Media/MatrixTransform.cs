@@ -11,8 +11,6 @@
 *  
 \*====================================================================================*/
 
-using OpenSilver.Internal;
-
 namespace System.Windows.Media
 {
     /// <summary>
@@ -92,16 +90,5 @@ namespace System.Windows.Media
         public override Matrix Value => Matrix;
 
         internal override bool IsIdentity => Matrix.IsIdentity;
-
-        internal static string MatrixToHtmlString(Matrix m)
-        {
-            string m11 = Math.Round(m.M11, 4).ToInvariantString();
-            string m12 = Math.Round(m.M12, 4).ToInvariantString();
-            string m21 = Math.Round(m.M21, 4).ToInvariantString();
-            string m22 = Math.Round(m.M22, 4).ToInvariantString();
-            string offsetX = Math.Round(m.OffsetX, 4).ToInvariantString();
-            string offsetY = Math.Round(m.OffsetY, 4).ToInvariantString();
-            return $"matrix({m11},{m12},{m21},{m22},{offsetX},{offsetY})";
-        }
     }
 }

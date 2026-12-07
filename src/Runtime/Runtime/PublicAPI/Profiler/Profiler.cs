@@ -11,10 +11,12 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Internal;
+using OpenSilver.Internal;
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Diagnostics;
+using System.Linq;
 
 namespace OpenSilver
 {
@@ -28,8 +30,7 @@ namespace OpenSilver
 
         static Profiler()
         {
-            string sCallback = Interop.GetVariableStringForJS((Action)ViewProfilerResults);
-            Interop.ExecuteJavaScriptVoid($"window.ViewProfilerResults = {sCallback}");
+            Interop.ExecuteJavaScriptVoid($"window.ViewProfilerResults = {JavaScriptCallback.Create(ViewProfilerResults)}");
         }
 
         /// <summary>
@@ -113,20 +114,17 @@ namespace OpenSilver
 
         public static void ConsoleTime(string label)
         {
-            Interop.ExecuteJavaScriptVoid(
-                $"console.time({Interop.GetVariableStringForJS(label)})");
+            Interop.ExecuteJavaScriptVoid($"console.time(\"{JS.Escape(label)}\")");
         }
 
         public static void ConsoleTimeEnd(string label)
         {
-            Interop.ExecuteJavaScriptVoid(
-                $"console.timeEnd({Interop.GetVariableStringForJS(label)})");
+            Interop.ExecuteJavaScriptVoid($"console.timeEnd(\"{JS.Escape(label)}\")");
         }
 
         public static void ConsoleTimeLog(string label)
         {
-            Interop.ExecuteJavaScriptVoid(
-                $"console.timeLog({Interop.GetVariableStringForJS(label)})");
+            Interop.ExecuteJavaScriptVoid($"console.timeLog(\"{JS.Escape(label)}\")");
         }
     }
 

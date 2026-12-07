@@ -11,18 +11,19 @@
 *
 \*====================================================================================*/
 
+using OpenSilver;
+using OpenSilver.Buffers;
+using OpenSilver.Internal;
 using System;
 using System.Diagnostics;
 using System.Reflection;
 using System.Threading;
 using System.Windows;
 using System.Windows.Threading;
-using OpenSilver;
-using OpenSilver.Internal;
 
 namespace CSHTML5.Internal
 {
-    internal sealed class JavaScriptCallback : IJavaScriptConvertible, IDisposable
+    internal sealed class JavaScriptCallback : IJavaScriptReference, IDisposable
     {
         private static readonly SynchronyzedStore<JavaScriptCallback> _store = new();
 
@@ -119,12 +120,14 @@ namespace CSHTML5.Internal
 
         public void Dispose() => _store.Clean(_id);
 
-        public override string ToString() => ToJavaScriptStringImpl();
+        public override string ToString()
+        {
+            var builder = new JSBufferBuilder(64);
+            builder.AppendJavaScriptFormattable(this);
+            return builder.ToStringAndDispose();
+        }
 
-        private string ToJavaScriptStringImpl()
-            => $"osjs.getCallbackFunc({_id}, {GetSyncString()})";
-
-        string IJavaScriptConvertible.ToJavaScriptString() => ToJavaScriptStringImpl();
+        void IJavaScriptFormattable.Write(JSBufferWriter writer) => writer.Write($"osjs.getCallbackFunc({_id}, {GetSyncString()})");
 
         private static string GetSyncString() => OpenSilver.Interop.IsRunningInTheSimulator ? "false" : "true" ;
     }

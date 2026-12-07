@@ -55,9 +55,8 @@ namespace CSHTML5.Native.Html.Controls
                     MethodToUpdateDom2 = static (d, oldValue, newValue) =>
                     {
                         var htmlPresenter = (HtmlPresenter)d;
-                        var sContent = OpenSilver.Interop.GetVariableStringForJS((string)newValue ?? string.Empty);
                         OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                            $"osjs.htmlPresenter.setHtml('{htmlPresenter._jsDiv.Uid}', {sContent})");
+                            $"osjs.htmlPresenter.setHtml('{htmlPresenter._jsDiv.Uid}', \"{JS.Escape((string)newValue)}\")");
                     },
                 });
         
@@ -194,8 +193,7 @@ namespace CSHTML5.Native.Html.Controls
 
             if (ScrollMode != ScrollMode.Disabled)
             {
-                string sArgs = OpenSilver.Interop.GetVariableStringForJS(e.UIEventArg);
-                if (OpenSilver.Interop.ExecuteJavaScriptBoolean($"osjs.htmlPresenter.onWheelNative('{OuterDiv.Uid}', {sArgs})"))
+                if (OpenSilver.Interop.ExecuteJavaScriptBoolean($"osjs.htmlPresenter.onWheelNative('{OuterDiv.Uid}', {e.UIEventArg})"))
                 {
                     e.Handled = true;
                     e.Cancellable = false;
@@ -213,8 +211,7 @@ namespace CSHTML5.Native.Html.Controls
         {
             base.OnKeyDown(e);
 
-            string sArgs = OpenSilver.Interop.GetVariableStringForJS(e.UIEventArg);
-            if (OpenSilver.Interop.ExecuteJavaScriptBoolean($"osjs.htmlPresenter.onKeyDownNative('{OuterDiv.Uid}', {sArgs})"))
+            if (OpenSilver.Interop.ExecuteJavaScriptBoolean($"osjs.htmlPresenter.onKeyDownNative('{OuterDiv.Uid}', {e.UIEventArg})"))
             {
                 e.Handled = true;
                 e.Cancellable = false;

@@ -12,7 +12,7 @@
 \*====================================================================================*/
 
 using System.Windows;
-using OpenSilver.Internal;
+using CSHTML5.Types;
 
 namespace CSHTML5.Native.Html.Controls
 {
@@ -101,14 +101,15 @@ namespace CSHTML5.Native.Html.Controls
         {
             if (this.Visibility == Visibility.Visible)
             {
-                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, jsContext2d);
+                var context2d = (JSObjectRef)jsContext2d;
 
-                string context2d = OpenSilver.Interop.GetVariableStringForJS(jsContext2d);
+                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, context2d);
+
                 OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                     $"""
                     {context2d}.beginPath();
-                    {context2d}.moveTo({(X1 + xParent).ToInvariantString()}, {(Y1 + yParent).ToInvariantString()});
-                    {context2d}.lineTo({(X2 + xParent).ToInvariantString()}, {(Y2 + yParent).ToInvariantString()});
+                    {context2d}.moveTo({X1 + xParent}, {Y1 + yParent});
+                    {context2d}.lineTo({X2 + xParent}, {Y2 + yParent});
                     {context2d}.stroke();
                     """);
             }

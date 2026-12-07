@@ -11,12 +11,13 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Internal;
+using OpenSilver.Internal;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using System.Windows.Controls.Primitives;
 using System.Windows.Controls;
-using CSHTML5.Internal;
+using System.Windows.Controls.Primitives;
 
 namespace System.Windows.Printing
 {
@@ -207,10 +208,7 @@ namespace System.Windows.Printing
             {
                 AddPrintSection();
 
-                string sPrint = OpenSilver.Interop.GetVariableStringForJS(_printDocumentNative);
-                string sTitle = OpenSilver.Interop.GetVariableStringForJS(documentName ?? string.Empty);
-                string sCallback = OpenSilver.Interop.GetVariableStringForJS(_endPrintJSCallback);
-                OpenSilver.Interop.ExecuteJavaScriptVoid($"{sPrint}.print({sTitle}, {sCallback})");
+                OpenSilver.Interop.ExecuteJavaScriptVoid($"{_printDocumentNative}.print(\"{JS.Escape(documentName)}\", {_endPrintJSCallback})");
             }
 
             private void AddPrintSection()
@@ -288,9 +286,8 @@ namespace System.Windows.Printing
                             _printJSCallback = null;
                         });
 
-                        string sCallback = OpenSilver.Interop.GetVariableStringForJS(_printJSCallback);
                         // Even though the Loaded event is fired, sometimes we need to wait little bit more.
-                        OpenSilver.Interop.ExecuteJavaScriptVoidAsync($"setTimeout({sCallback}, 100)");
+                        OpenSilver.Interop.ExecuteJavaScriptVoidAsync($"setTimeout({_printJSCallback}, 100)");
                     });
                 };
 

@@ -71,13 +71,22 @@ public class List : Block
             typeof(List),
             new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender)
             {
-                MethodToUpdateDom2 = static (d, oldValue, newValue) => ((List)d).OuterDiv.SetCssStyleProperty(
-                    "--marker-offset",
-                    (double)newValue switch
+                MethodToUpdateDom2 = static (d, oldValue, newValue) =>
+                {
+                    const string MarkerOffsetName = "--marker-offset";
+
+                    var list = (List)d;
+                    var offset = (double)newValue;
+
+                    if (double.IsNaN(offset))
                     {
-                        double.NaN => string.Empty,
-                        double offset => $"{offset.ToInvariantString()}px",
-                    }),
+                        list.OuterDiv.SetCssStyleProperty(MarkerOffsetName, string.Empty);
+                    }
+                    else
+                    {
+                        list.OuterDiv.SetCssStyleProperty(MarkerOffsetName, $"{offset}px");
+                    }
+                }
             },
             IsValidMarkerOffset);
 

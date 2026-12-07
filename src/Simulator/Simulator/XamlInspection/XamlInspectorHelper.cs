@@ -244,25 +244,27 @@ namespace OpenSilver.Simulator.XamlInspection
 
         public static UIElement GetVisualElementAtPoint(Point coordinates)
         {
-            string js = $@"
-(function(){{
-    var domElementsAtCoordinates = document.elementsFromPoint({coordinates.X.ToString(CultureInfo.InvariantCulture)}, {coordinates.Y.ToString(CultureInfo.InvariantCulture)});
-    if (!domElementsAtCoordinates || domElementsAtCoordinates.length == 0)
-    {{
-        return null;
-    }}
-    var firstItem = domElementsAtCoordinates[0];
-    if (firstItem === document.documentElement)
-    {{
-        return null;
-    }}
-    if (firstItem.id && firstItem.id === 'XamlInspectorOverlay')
-    {{
-        return domElementsAtCoordinates.length > 1 ? domElementsAtCoordinates[1] : null;
-    }}
-    return firstItem;
-}}())";
-            IDisposable domRef = opensilver::OpenSilver.Interop.ExecuteJavaScript(js);
+            IDisposable domRef = opensilver::OpenSilver.Interop.ExecuteJavaScript(
+                $$"""
+                (function() {
+                    var domElementsAtCoordinates = document.elementsFromPoint({{coordinates.X}}, {{coordinates.Y}});
+                    if (!domElementsAtCoordinates || domElementsAtCoordinates.length == 0)
+                    {
+                        return null;
+                    }
+                    var firstItem = domElementsAtCoordinates[0];
+                    if (firstItem === document.documentElement)
+                    {
+                        return null;
+                    }
+                    if (firstItem.id && firstItem.id === 'XamlInspectorOverlay')
+                    {
+                        return domElementsAtCoordinates.length > 1 ? domElementsAtCoordinates[1] : null;
+                    }
+                    return firstItem;
+                })()
+                """);
+
             UIElement element = opensilver::CSHTML5.Internal.INTERNAL_HtmlDomManager.GetUIElementFromDomElement_UsedBySimulatorToo(domRef);
             domRef?.Dispose();
             return element;

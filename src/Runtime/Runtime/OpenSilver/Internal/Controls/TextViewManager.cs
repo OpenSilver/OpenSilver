@@ -31,8 +31,7 @@ internal static class TextViewManager
         Debug.Assert(textBoxView is not null && textBoxView.OuterDiv.IsConnected);
         Debug.Assert(e is not null);
 
-        string sArgs = Interop.GetVariableStringForJS(e.UIEventArg);
-        return Interop.ExecuteJavaScriptBoolean($"osjs.textviewManager.onKeyDownNative('{textBoxView.OuterDiv.Uid}', {sArgs})");
+        return Interop.ExecuteJavaScriptBoolean($"osjs.textviewManager.onKeyDownNative('{textBoxView.OuterDiv.Uid}', {e.UIEventArg})");
     }
 
     public static int GetSelectionStart(TextBoxView textBoxView)
@@ -46,7 +45,7 @@ internal static class TextViewManager
     {
         Debug.Assert(textBoxView is not null && textBoxView.OuterDiv.IsConnected);
 
-        Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectionStart('{textBoxView.OuterDiv.Uid}', {selectionStart.ToInvariantString()})");
+        Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectionStart('{textBoxView.OuterDiv.Uid}', {selectionStart})");
     }
 
     public static int GetSelectionLength(TextBoxView textBoxView)
@@ -60,7 +59,7 @@ internal static class TextViewManager
     {
         Debug.Assert(textBoxView is not null && textBoxView.OuterDiv.IsConnected);
 
-        Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectionLength('{textBoxView.OuterDiv.Uid}', {selectionLength.ToInvariantString()})");
+        Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectionLength('{textBoxView.OuterDiv.Uid}', {selectionLength})");
     }
 
     public static string GetSelectedText(TextBoxView textBoxView)
@@ -74,8 +73,7 @@ internal static class TextViewManager
     {
         Debug.Assert(textBoxView is not null && textBoxView.OuterDiv.IsConnected);
 
-        string sText = Interop.GetVariableStringForJS(text);
-        Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectedText('{textBoxView.OuterDiv.Uid}', {sText})");
+        Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectedText('{textBoxView.OuterDiv.Uid}', \"{JS.Escape(text)}\")");
     }
 
     internal static void OnInputNative(string id)

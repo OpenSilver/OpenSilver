@@ -11,6 +11,7 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Internal;
 using System.Windows.Browser.Internal;
 
 namespace System.Windows.Browser
@@ -47,10 +48,8 @@ namespace System.Windows.Browser
                 target = "_self";
             }
 
-            string sUri = OpenSilver.Interop.GetVariableStringForJS(navigateToUri.ToString());
-            string sTarget = OpenSilver.Interop.GetVariableStringForJS(target);
-            string sTargetFeatures = OpenSilver.Interop.GetVariableStringForJS(targetFeatures);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"window.open({sUri}, {sTarget}, {sTargetFeatures})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid(
+                $"window.open(\"{JS.Escape(navigateToUri.ToString())}\", \"{JS.Escape(target)}\", \"{JS.Escape(targetFeatures)}\")");
         }
 
         /// <summary>
@@ -90,7 +89,7 @@ namespace System.Windows.Browser
             }
             else
             {
-                OpenSilver.Interop.ExecuteJavaScriptVoid($"alert({OpenSilver.Interop.GetVariableStringForJS(alertText)})");
+                OpenSilver.Interop.ExecuteJavaScriptVoid($"alert(\"{JS.Escape(alertText)}\")");
             }
         }
 
@@ -112,7 +111,7 @@ namespace System.Windows.Browser
             }
             else
             {
-                return OpenSilver.Interop.ExecuteJavaScriptBoolean($"confirm({OpenSilver.Interop.GetVariableStringForJS(confirmText)})");
+                return OpenSilver.Interop.ExecuteJavaScriptBoolean($"confirm(\"{JS.Escape(confirmText)}\")");
             }
         }
 
@@ -126,6 +125,6 @@ namespace System.Windows.Browser
         /// The user's input.
         /// </returns>
         public string Prompt(string promptText)
-            => OpenSilver.Interop.ExecuteJavaScriptString($"prompt({OpenSilver.Interop.GetVariableStringForJS(promptText)})");
+            => OpenSilver.Interop.ExecuteJavaScriptString($"prompt(\"{JS.Escape(promptText)}\")");
     }
 }

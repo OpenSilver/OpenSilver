@@ -11,10 +11,11 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Buffers;
+using OpenSilver.Internal;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Windows.Markup;
-using OpenSilver.Internal;
 using Stop = (double Offset, System.Windows.Media.Color Color);
 
 namespace System.Windows.Media
@@ -205,6 +206,8 @@ namespace System.Windows.Media
             get => (ColorInterpolationMode)GetValue(ColorInterpolationModeProperty);
             set => SetValueInternal(ColorInterpolationModeProperty, value);
         }
+
+        internal virtual void Write(JSBufferWriter writer, DependencyObject parent) { }
 
         internal IEnumerable<Stop> GetGradientStops()
         {

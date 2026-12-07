@@ -11,8 +11,9 @@
 *  
 \*====================================================================================*/
 
-using System.Windows.Media;
+using CSHTML5.Types;
 using OpenSilver.Internal;
+using System.Windows.Media;
 
 namespace CSHTML5.Native.Html.Controls
 {
@@ -26,11 +27,6 @@ namespace CSHTML5.Native.Html.Controls
         /// </summary>
         public bool IsVisible;
 
-        // Color cached as strings for speed improvement
-        internal string fillColorStr;
-        internal string strokeColorStr;
-        internal string shadowColorStr;
-
         // Color properties
         private Color _fillColor;
         private Color _strokeColor;
@@ -41,11 +37,7 @@ namespace CSHTML5.Native.Html.Controls
         /// </summary>
         public Color FillColor {
             get { return _fillColor; }
-            set
-            {
-                fillColorStr = value.ToHtmlString(1);
-                _fillColor = value;
-            }
+            set { _fillColor = value; }
         }
 
         /// <summary>
@@ -54,11 +46,7 @@ namespace CSHTML5.Native.Html.Controls
         public Color StrokeColor
         {
             get { return _strokeColor; }
-            set
-            {
-                strokeColorStr = value.ToHtmlString(1);
-                _strokeColor = value;
-            }
+            set { _strokeColor = value; }
         }
 
         /// <summary>
@@ -67,11 +55,7 @@ namespace CSHTML5.Native.Html.Controls
         public Color ShadowColor
         {
             get { return _shadowColor; }
-            set
-            {
-                shadowColorStr = value.ToHtmlString(1);
-                _shadowColor = value;
-            }
+            set { _shadowColor = value; }
         }
 
         /// <summary>
@@ -140,23 +124,21 @@ namespace CSHTML5.Native.Html.Controls
         /// <summary>
         /// Apply this style as the current drawing style
         /// </summary>
-        /// <param name="jsContext2d">Canvas 2d javascript context</param>
-        internal void Apply(object jsContext2d)
+        /// <param name="context2d">Canvas 2d javascript context</param>
+        internal void Apply(JSObjectRef context2d)
         {
-            string context2d = OpenSilver.Interop.GetVariableStringForJS(jsContext2d);
-
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                 $"""
-                {context2d}.fillStyle = '{fillColorStr}';
-                {context2d}.strokeStyle = '{strokeColorStr}';
-                {context2d}.shadowColor = '{shadowColorStr}';
-                {context2d}.shadowBlur = {ShadowBlur.ToInvariantString()};
-                {context2d}.shadowOffsetX = {ShadowOffsetX.ToInvariantString()};
-                {context2d}.shadowOffsetY = {ShadowOffsetY.ToInvariantString()};
+                {context2d}.fillStyle = '{CSS.HexColor(_fillColor)}';
+                {context2d}.strokeStyle = '{CSS.HexColor(_strokeColor)}';
+                {context2d}.shadowColor = '{CSS.HexColor(_shadowColor)}';
+                {context2d}.shadowBlur = {ShadowBlur};
+                {context2d}.shadowOffsetX = {ShadowOffsetX};
+                {context2d}.shadowOffsetY = {ShadowOffsetY};
                 {context2d}.lineCap = '{LineCapToHtmlString(LineCap)}';
                 {context2d}.lineJoin = '{LineJoinToHtmlString(LineJoin)}';
-                {context2d}.lineWidth = {LineWidth.ToInvariantString()};
-                {context2d}.miterLimit = {MiterLimit.ToInvariantString()};
+                {context2d}.lineWidth = {LineWidth};
+                {context2d}.miterLimit = {MiterLimit};
                 """);
         }
 

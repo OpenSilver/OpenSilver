@@ -11,6 +11,7 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Internal;
 using System.Collections.Generic;
 using System.Security;
 using System.Windows.Browser.Internal;
@@ -105,7 +106,7 @@ namespace System.Windows.Browser
         public string Cookies
         {
             get => OpenSilver.Interop.ExecuteJavaScriptString("document.cookie") ?? string.Empty;
-            set => OpenSilver.Interop.ExecuteJavaScriptVoid($"document.cookie = {OpenSilver.Interop.GetVariableStringForJS(value)}");
+            set => OpenSilver.Interop.ExecuteJavaScriptVoid($"document.cookie = \"{JS.Escape(value)}\"");
         }
 
         /// <summary>

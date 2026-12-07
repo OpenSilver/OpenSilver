@@ -21,6 +21,8 @@ using System.Windows;
 using System.Diagnostics;
 using System.Threading;
 using CSHTML5.Internal;
+using CSHTML5.Types;
+using OpenSilver.Internal;
 
 namespace OpenSilver.Controls;
 
@@ -31,7 +33,7 @@ public sealed class SaveFileDialog
 {
     private static bool? _isFileSystemApiAvailable;
 
-    private object _handle;
+    private JSObjectRef _handle;
     private string _filter = string.Empty;
     private int _filterIndex = 1;
     private List<(string Description, string[] Patterns)> _filterEntries;
@@ -198,25 +200,22 @@ public sealed class SaveFileDialog
         bool dialogResult;
         try
         {
-            _handle = Interop.ExecuteJavaScript(
+            _handle = (JSObjectRef)Interop.ExecuteJavaScript(
                 $$"""
                 try {
                     (async () => {
                         const opts = {
                             startIn: 'downloads',
-                            suggestedName: $2,
+                            suggestedName: "{{JS.Escape(suggestedFileName)}}",
                             types: {{TranslateFilterToTypes()}}
                         };
                         return await window.showSaveFilePicker(opts);
-                    })().then(handle => { $0(handle.name); return handle; }, error => { $1(error.toString()) });
+                    })().then(handle => { {{onSuccess}}(handle.name); return handle; }, error => { {{onError}}(error.toString()) });
                 } catch (error) {
                     console.error(error);
                     throw error;
                 }
-                """,
-                onSuccess,
-                onError,
-                suggestedFileName);
+                """);
 
             SafeFileName = await tcs.Task;
 
@@ -352,7 +351,7 @@ public sealed class SaveFileDialog
         // This is the size in which writes don't seem to block for too long
         private const int BufferSize = 131072;
 
-        private IDisposable _writableStream;
+        private JSObjectRef _writableStream;
         private bool _isClosed = false;
         private string _filename;
 
@@ -367,30 +366,27 @@ public sealed class SaveFileDialog
         /// <param name="fallbackFilename">
         /// Filename to save in case downloads are managed by the browser.
         /// </param>
-        public async Task<Stream> OpenFileAsync(object handle, string fallbackFilename)
+        public async Task<Stream> OpenFileAsync(JSObjectRef handle, string fallbackFilename)
         {
             if (IsFileSystemApiAvailable)
             {
-                var tcs = new TaskCompletionSource<object>();
+                var tcs = new TaskCompletionSource();
 
-                var onSuccess = JavaScriptCallback.Create(() => tcs.SetResult(null));
+                var onSuccess = JavaScriptCallback.Create(() => tcs.SetResult());
                 var onError = JavaScriptCallback.Create((string error) => tcs.SetException(new InvalidOperationException(error)));
 
                 try
                 {
-                    _writableStream = Interop.ExecuteJavaScript(
-                        """
+                    _writableStream = (JSObjectRef)Interop.ExecuteJavaScript(
+                        $$"""
                         try {
-                            $0.then(async handle => await handle.createWritable())
-                            .then(stream => { $1(); return stream; }, error => { console.error(error); $2(error.toString()) });
+                            {{handle}}.then(async handle => await handle.createWritable())
+                            .then(stream => { {{onSuccess}}(); return stream; }, error => { console.error(error); {{onError}}(error.toString()) });
                         } catch (error) {
                             console.error(error);
                             throw error;
                         }
-                        """,
-                        handle,
-                        onSuccess,
-                        onError);
+                        """);
 
                     await tcs.Task;
 
@@ -406,7 +402,7 @@ public sealed class SaveFileDialog
             }
             else
             {
-                _writableStream = Interop.ExecuteJavaScript("[]");
+                _writableStream = (JSObjectRef)Interop.ExecuteJavaScript("[]");
                 _filename = fallbackFilename;
             }
 
@@ -455,23 +451,19 @@ public sealed class SaveFileDialog
                     try
                     {
                         Interop.ExecuteJavaScriptVoid(
-                            """
+                            $$"""
                             try {
-                                $1.then(async writableStream => {
-                                    const binaryString = atob($0);
+                                {{_writableStream}}.then(async writableStream => {
+                                    const binaryString = atob("{{JS.Escape(base64)}}");
                                     let uint8 = new Uint8Array(binaryString.length);
                                     for (let i = 0; i < binaryString.length; i++) uint8[i] = binaryString.charCodeAt(i);
                                     await writableStream.write(uint8);
-                                }).then(() => $2(), error => { console.error(error); $3(error.toString()) });
+                                }).then(() => {{onSuccess}}(), error => { console.error(error); {{onError}}(error.toString()) });
                             } catch (error) {
                                 console.error(error);
                                 throw error;
                             }
-                            """,
-                            base64,
-                            _writableStream,
-                            onSuccess,
-                            onError);
+                            """);
 
                         await tcs.Task;
 
@@ -488,17 +480,17 @@ public sealed class SaveFileDialog
                 else
                 {
                     Interop.ExecuteJavaScriptVoid(
-                        """
+                        $$"""
                         try {
-                            const binaryString = atob($0);
+                            const binaryString = atob("{{JS.Escape(base64)}}");
                             for (let i in binaryString) {
-                                $1.push(binaryString[i]);
+                                {{_writableStream}}.push(binaryString[i]);
                             }
                         } catch (error) {
                             console.error(error);
                             throw error;
                         }
-                        """, base64, _writableStream);
+                        """);
                 }
 
                 // This loop could be long running for large files, so the file is written in
@@ -526,18 +518,15 @@ public sealed class SaveFileDialog
                     try
                     {
                         Interop.ExecuteJavaScriptVoid(
-                            """
+                            $$"""
                             try {
-                                $0.then(async writableStream => await writableStream.close())
-                                .then(() => $1(), error => { $2(error.toString()) });
+                                {{_writableStream}}.then(async writableStream => await writableStream.close())
+                                .then(() => {{onSuccess}}(), error => { {{onError}}(error.toString()) });
                             } catch (error) {
                                 console.error(error);
                                 throw error;
                             }
-                            """,
-                            _writableStream,
-                            onSuccess,
-                            onError);
+                            """);
 
                         await tcs.Task;
 
@@ -554,17 +543,18 @@ public sealed class SaveFileDialog
                 else
                 {
                     Interop.ExecuteJavaScriptVoid(
-                        """
+                        $$"""
                         try {
-                            let uint8Array = new Uint8Array($0.length);
-                            for (let i = 0; i < $0.length; i++) uint8Array[i] = $0[i].charCodeAt(0);
+                            const stream = {{_writableStream}};
+                            let uint8Array = new Uint8Array(stream.length);
+                            for (let i = 0; i < stream.length; i++) uint8Array[i] = stream[i].charCodeAt(0);
                             // Must pass TypedArray as regular Array to Blob constructor, that's why it's wrapped in []
-                            saveAs(new Blob([uint8Array]), $1);
+                            saveAs(new Blob([uint8Array]), "{{JS.Escape(_filename)}}");
                         } catch (error) {
                             console.error(error);
                             throw error;
                         }
-                        """, _writableStream, _filename);
+                        """);
                 }
 
                 _writableStream.Dispose();

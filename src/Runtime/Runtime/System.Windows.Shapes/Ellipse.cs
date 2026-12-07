@@ -12,7 +12,6 @@
 \*====================================================================================*/
 
 using System.Windows.Media;
-using OpenSilver.Internal;
 
 namespace System.Windows.Shapes
 {
@@ -133,11 +132,8 @@ namespace System.Windows.Shapes
 
         private void ArrangeNative(double rx, double ry, double penThickness)
         {
-            rx = Math.Round(rx, 2);
-            ry = Math.Round(ry, 2);
-            penThickness = Math.Round(penThickness, 2);
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.arrangeEllipse('{SvgElement.Uid}',{rx.ToInvariantString()},{ry.ToInvariantString()},{penThickness.ToInvariantString()})");
+                $"osjs.arrangeEllipse('{SvgElement.Uid}',{Math.Round(rx, 2)},{Math.Round(ry, 2)},{Math.Round(penThickness, 2)})");
         }
 
         internal sealed override Size GetNaturalSize()

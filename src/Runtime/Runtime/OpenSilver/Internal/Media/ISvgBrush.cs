@@ -17,9 +17,7 @@ namespace OpenSilver.Internal.Media;
 
 internal interface ISvgBrush
 {
-    string GetBrush(Shape shape);
+    void Apply(Shape shape, string attribute);
 
-    void RenderBrush(Shape shape);
-
-    void DestroyBrush(Shape shape);
+    void Unapply(Shape shape, string attribute);
 }

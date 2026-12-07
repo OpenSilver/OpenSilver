@@ -298,12 +298,13 @@ public sealed partial class PathGeometry : Geometry
     /// </returns>
     public override string ToString()
     {
-        string figuresString = ToPathData(CultureInfo.InvariantCulture);
+        using var context = ToStringStreamContext(CultureInfo.InvariantCulture);
+        ReadOnlySpan<char> figuresString = context.GetChars();
         if (FillRule != FillRule.EvenOdd)
         {
-            figuresString = $"F1{figuresString}";
+            return $"F1{figuresString}";
         }
-        return figuresString;
+        return new(figuresString);
     }
 
     internal override void SerializeData(CapacityStreamGeometryContext context, Matrix transform)

@@ -11,6 +11,8 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Internal;
+using OpenSilver.Internal;
 using System.Linq;
 using System.Windows.Browser.Internal;
 
@@ -145,14 +147,15 @@ namespace System.Windows.Browser
         /// <param name="instance">
         /// A managed object.
         /// </param>
-        /// <exception cref="T:System.ArgumentNullException">
+        /// <exception cref="ArgumentNullException">
         /// <paramref name="scriptKey" /> or <paramref name="instance" /> is null.
         /// </exception>
         public static void RegisterScriptableObject(string scriptKey, object instance)
         {
-            string sScriptKey = OpenSilver.Interop.GetVariableStringForJS(scriptKey);
+            ArgumentNullException.ThrowIfNull(scriptKey);
+            ArgumentNullException.ThrowIfNull(instance);
 
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"window[{sScriptKey}]={{}}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"window[\"{JS.Escape(scriptKey)}\"]={{}}");
 
             var methods = instance.GetType().GetMethods()
                 .Where(m => m.GetCustomAttributes(typeof(ScriptableMemberAttribute), false).Length > 0)
@@ -160,8 +163,7 @@ namespace System.Windows.Browser
 
             foreach (var method in methods)
             {
-                string sMethodName = OpenSilver.Interop.GetVariableStringForJS(method.Name);
-                string sCallback = OpenSilver.Interop.GetVariableStringForJS((Func<CSHTML5.Types.JSObjectRef, object>)(jsObjectReference =>
+                var callback = JavaScriptCallback.Create(new Func<CSHTML5.Types.JSObjectRef, object>(jsObjectReference =>
                 {
                     var parameters = method.GetParameters();
                     var args = new object[parameters.Length];
@@ -173,7 +175,7 @@ namespace System.Windows.Browser
                     return method.Invoke(instance, args);
                 }));
 
-                OpenSilver.Interop.ExecuteJavaScriptVoid($"window[{sScriptKey}][{sMethodName}] = function () {{ return {sCallback}(...arguments); }}");
+                OpenSilver.Interop.ExecuteJavaScriptVoid($"window[\"{JS.Escape(scriptKey)}\"][\"{JS.Escape(method.Name)}\"] = function () {{ return {callback}(...arguments); }}");
             }
 
             var events = instance.GetType().GetEvents()

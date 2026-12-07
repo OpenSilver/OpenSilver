@@ -62,19 +62,19 @@ public static class Cshtml5Initializer
         OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
             $"""
             osjs.initialize(
-              {OpenSilver.Interop.GetVariableStringForJS(inputManagerCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(inputManagerPointerCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(textViewManagerInputCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(textViewManagerScrollCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(textViewManagerSelectionChangeCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(richTextViewManagerSelectionChangedCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(richTextViewManagerContentChangedCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(richTextViewManagerScrollCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(imageLoadCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(imageErrorCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(resizeObserverSizeChangedCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(hyperlinkClickCallback)},
-              {OpenSilver.Interop.GetVariableStringForJS(nativeScrollCallback)})
+              {inputManagerCallback},
+              {inputManagerPointerCallback},
+              {textViewManagerInputCallback},
+              {textViewManagerScrollCallback},
+              {textViewManagerSelectionChangeCallback},
+              {richTextViewManagerSelectionChangedCallback},
+              {richTextViewManagerContentChangedCallback},
+              {richTextViewManagerScrollCallback},
+              {imageLoadCallback},
+              {imageErrorCallback},
+              {resizeObserverSizeChangedCallback},
+              {hyperlinkClickCallback},
+              {nativeScrollCallback})
             """);
     }
 }

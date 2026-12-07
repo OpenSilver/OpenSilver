@@ -20,11 +20,15 @@
     <Compile Include="..\OpenSilver.Xaml\**\*.cs" LinkBase="XamlReader" />
     <Compile Include="APP_SUPPORT\JavaScriptExecutionHandler.cs" />
     <Compile Include="Core\Main\CopyOnWriteList.cs" />
+    <Compile Include="OpenSilver\Buffers\JSBufferBuilder.cs" />
+    <Compile Include="OpenSilver\Buffers\JSBufferWriter.cs" />
     <Compile Include="OpenSilver\Compatibility\FrameworkOptions.cs" />
     <Compile Include="OpenSilver\Compatibility\TemplateKind.cs" />
     <Compile Include="OpenSilver\Controls\SaveFileDialog.cs" />
     <Compile Include="OpenSilver\Features.cs" />
     <Compile Include="OpenSilver\HtmlElementReference.cs" />
+    <Compile Include="OpenSilver\Internal\IJavaScriptFormattable.cs" />
+    <Compile Include="OpenSilver\Internal\JSInterpolatedStringHandler.cs" />
     <Compile Include="OpenSilver\NativeScrolling.cs" />
     <Compile Include="OpenSilver\InternalHooks.cs" />
     <Compile Include="OpenSilver\HtmlElementStyleReference.cs" />
@@ -441,7 +445,6 @@
     <Compile Include="OpenSilver\Internal\Data\PropertyPathWalker.cs" />
     <Compile Include="OpenSilver\Internal\Data\StandardPropertyPathNode.cs" />
     <Compile Include="System.Windows\NameScope.cs" />
-    <Compile Include="OpenSilver\Internal\ObjectExtensions.cs" />
     <Compile Include="OpenSilver\Internal\Parsers.cs" />
     <Compile Include="..\..\Compiler\Shared\XamlResourcesHelper.cs">
       <Link>OpenSilver\Internal\XamlResourcesHelper.cs</Link>
@@ -473,10 +476,10 @@
     <Compile Include="OpenSilver\XamlDesignerConstructorStub.cs" />
     <Compile Include="PublicAPI\Internal\KnownTypesHelper.cs" />
     <Compile Include="PublicAPI\Internal\WebRequestsHelper.cs" />
-    <Compile Include="OpenSilver\Internal\IJavaScriptConvertible.cs" />
+    <Compile Include="OpenSilver\Internal\IJavaScriptReference.cs" />
     <Compile Include="PublicAPI\Interop\BulkExecuteJavascriptAsync.cs" />
     <Compile Include="OpenSilver\Interop.ResourceFiles.cs" />
-    <Compile Include="OpenSilver\Buffers\CharArrayBuilder.cs" />
+    <Compile Include="OpenSilver\Buffers\JSBuffer.cs" />
     <Compile Include="PublicAPI\Interop\JSObjectReferenceHolder.cs" />
     <Compile Include="PublicAPI\Interop\Interop.Obsolete.cs" />
     <Compile Include="PublicAPI\Interop\JavaScriptCallback.cs" />

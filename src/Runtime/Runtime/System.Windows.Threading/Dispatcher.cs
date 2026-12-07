@@ -596,15 +596,14 @@ public sealed class Dispatcher
         {
             _dispatcher = dispatcher;
             var jsCallback = JavaScriptCallback.Create(OnDispatcherTickNative, false);
-            string sHandler = OpenSilver.Interop.GetVariableStringForJS(jsCallback);
-            _nativeDispatcherId = OpenSilver.Interop.ExecuteJavaScriptString($"osjs.dispatcher.create({sHandler})", false);
+            _nativeDispatcherId = OpenSilver.Interop.ExecuteJavaScriptString($"osjs.dispatcher.create({jsCallback})", false);
         }
 
         public bool CheckAccess() => true;
 
         public void SetTickRate(int tickRate) =>
             OpenSilver.Interop.ExecuteJavaScriptVoid(
-                $"osjs.dispatcher.setTickRate('{_nativeDispatcherId}', {tickRate.ToInvariantString()})",
+                $"osjs.dispatcher.setTickRate('{_nativeDispatcherId}', {tickRate})",
                 false);
 
         private void OnDispatcherTickNative() => _dispatcher.OnDispatcherTickNative();

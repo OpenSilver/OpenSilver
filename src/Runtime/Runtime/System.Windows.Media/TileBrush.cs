@@ -15,6 +15,7 @@ using CSHTML5.Internal;
 using OpenSilver;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Media;
+using System.Globalization;
 using System.Threading.Tasks;
 using System.Windows.Shapes;
 
@@ -245,30 +246,44 @@ public abstract class TileBrush : Brush
                 Rect viewport = Viewport;
                 BrushMappingMode viewportUnits = ViewportUnits;
 
-                string position;
-                string size;
-                string opacity = (1.0 - Opacity).ToInvariantString();
+                double opacity = 1.0 - Opacity;
                 string repeat = ConvertTileMode(TileMode);
 
                 if (viewportUnits == BrushMappingMode.Absolute)
                 {
-                    position = $"{viewport.X.ToInvariantString()}px {viewport.Y.ToInvariantString()}px";
-                    size = $"{viewport.Width.ToInvariantString()}px {viewport.Height.ToInvariantString()}px";
+                    double x = viewport.X;
+                    double y = viewport.Y;
+                    double w = viewport.Width;
+                    double h = viewport.Height;
+
+                    return string.Create(
+                        CultureInfo.InvariantCulture,
+                        stackalloc char[512],
+                        $"linear-gradient(to right, rgba(255, 255, 255, {opacity}) 0 100%), url({url}) {x}px {y}px / {w}px {h}px {repeat}");
                 }
                 else if (IsDefaultViewport(viewport))
                 {
-                    position = $"{ConvertAlignmentX(AlignmentX)} {ConvertAlignmentY(AlignmentY)}";
-                    size = ConvertStretch(Stretch);
+                    string alignX = ConvertAlignmentX(AlignmentX);
+                    string alignY = ConvertAlignmentY(AlignmentY);
+                    string size = ConvertStretch(Stretch);
+
+                    return string.Create(
+                        CultureInfo.InvariantCulture,
+                        stackalloc char[512],
+                        $"linear-gradient(to right, rgba(255, 255, 255, {opacity}) 0 100%), url({url}) {alignX} {alignY} / {size} {repeat}");
                 }
                 else
                 {
-                    string x = viewport.Width == 1.0 ? "0%" : $"{(viewport.X / (1.0 - viewport.Width) * 100.0).ToInvariantString()}%";
-                    string y = viewport.Height == 1.0 ? "0%" : $"{(viewport.Y / (1.0 - viewport.Height) * 100.0).ToInvariantString()}%";
-                    position = $"{x} {y}";
-                    size = $"{(viewport.Width * 100.0).ToInvariantString()}% {(viewport.Height * 100.0).ToInvariantString()}%";
-                }
+                    double x = viewport.Width == 1.0 ? 0 : (viewport.X / (1.0 - viewport.Width) * 100.0);
+                    double y = viewport.Height == 1.0 ? 0 : (viewport.Y / (1.0 - viewport.Height) * 100.0);
+                    double w = viewport.Width * 100.0;
+                    double h = viewport.Height * 100.0;
 
-                return $"linear-gradient(to right, rgba(255, 255, 255, {opacity}) 0 100%), url({url}) {position} / {size} {repeat}";
+                    return string.Create(
+                        CultureInfo.InvariantCulture,
+                        stackalloc char[512],
+                        $"linear-gradient(to right, rgba(255, 255, 255, {opacity}) 0 100%), url({url}) {x}% {y}% / {w}% {h}% {repeat}");
+                }
             }
         }
 
@@ -331,8 +346,6 @@ public abstract class TileBrush : Brush
             // and the JS helper writes the per-property layout.
             _image.SetAttribute("preserveAspectRatio", "none");
 
-            DrawPattern(shape);
-
             _weakTransformChangedEventToken = WeakEvent.Subscribe<SvgPattern, Brush, EventArgs>(
                 this,
                 tileBrush,
@@ -352,16 +365,19 @@ public abstract class TileBrush : Brush
 
         protected virtual int PixelRatio => 1;
 
-        public string GetBrush(Shape shape) => $"url(#{_pattern.Uid})";
+        public void Apply(Shape shape, string attribute)
+        {
+            DrawPattern(shape);
+            shape.SetSvgAttribute(attribute, CSS.SvgUrl(_pattern.Uid));
+        }
 
-        public void DestroyBrush(Shape shape)
+        public void Unapply(Shape shape, string attribute)
         {
             _weakTransformChangedEventToken.Dispose();
             _weakSizeChangedEventToken.Dispose();
             INTERNAL_HtmlDomManager.RemoveNodeNative(_pattern);
+            shape.RemoveSvgAttribute(attribute);
         }
-
-        public void RenderBrush(Shape shape) => DrawPattern(shape);
 
         private void OnTransformChanged(object sender, EventArgs e)
         {
@@ -373,7 +389,7 @@ public abstract class TileBrush : Brush
             }
             else
             {
-                _pattern.SetAttribute("patternTransform", MatrixTransform.MatrixToHtmlString(transform.Matrix));
+                _pattern.SetAttribute("patternTransform", CSS.Matrix(transform.Matrix));
             }
         }
 
@@ -403,14 +419,14 @@ public abstract class TileBrush : Brush
 
             if (TileBrush.Transform is Transform t && !Transform.IsIdentityTransform(t))
             {
-                _pattern.SetAttribute("patternTransform", MatrixTransform.MatrixToHtmlString(t.Matrix));
+                _pattern.SetAttribute("patternTransform", CSS.Matrix(t.Matrix));
             }
             else
             {
                 _pattern.RemoveAttribute("patternTransform");
             }
 
-            _image.SetCssStyleProperty(CssPropertyNames.Opacity, Math.Round(TileBrush.Opacity, 2).ToInvariantString());
+            _image.SetCssStyleProperty(CssPropertyNames.Opacity, Math.Round(TileBrush.Opacity, 2));
 
             UpdateLayout(shape);
         }
@@ -422,22 +438,22 @@ public abstract class TileBrush : Brush
             BrushMappingMode viewboxUnits = TileBrush.ViewboxUnits;
             Rect viewbox = ScaleViewbox(TileBrush.Viewbox, viewboxUnits);
 
-            string mode = ((int)TileBrush.TileMode).ToInvariantString();
-            string stretch = ((int)TileBrush.Stretch).ToInvariantString();
-            string aX = ((int)TileBrush.AlignmentX).ToInvariantString();
-            string aY = ((int)TileBrush.AlignmentY).ToInvariantString();
+            int mode = (int)TileBrush.TileMode;
+            int stretch = (int)TileBrush.Stretch;
+            int aX = (int)TileBrush.AlignmentX;
+            int aY = (int)TileBrush.AlignmentY;
 
-            string vpU = ((int)viewportUnits).ToInvariantString();
-            string vpX = viewport.X.ToInvariantString();
-            string vpY = viewport.Y.ToInvariantString();
-            string vpW = viewport.Width.ToInvariantString();
-            string vpH = viewport.Height.ToInvariantString();
+            int vpU = (int)viewportUnits;
+            double vpX = viewport.X;
+            double vpY = viewport.Y;
+            double vpW = viewport.Width;
+            double vpH = viewport.Height;
 
-            string vbU = ((int)viewboxUnits).ToInvariantString();
-            string vbX = viewbox.X.ToInvariantString();
-            string vbY = viewbox.Y.ToInvariantString();
-            string vbW = viewbox.Width.ToInvariantString();
-            string vbH = viewbox.Height.ToInvariantString();
+            int vbU = (int)viewboxUnits;
+            double vbX = viewbox.X;
+            double vbY = viewbox.Y;
+            double vbW = viewbox.Width;
+            double vbH = viewbox.Height;
 
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                 $"osjs.drawSvgPattern('{_pattern.Uid}','{_crop.Uid}','{_image.Uid}','{shape.SvgElement.Uid}',{mode},{vpU},{vpX},{vpY},{vpW},{vpH},{vbU},{vbX},{vbY},{vbW},{vbH},{stretch},{aX},{aY})");

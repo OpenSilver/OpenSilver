@@ -608,8 +608,8 @@ public class WindowHost : ContentControl
 
             if (OuterDiv.IsConnected)
             {
-                OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, $"{Math.Round(mw, 2).ToInvariantString()}px");
-                OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, $"{Math.Round(mh, 2).ToInvariantString()}px");
+                OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, $"{Math.Round(mw, 2)}px");
+                OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, $"{Math.Round(mh, 2)}px");
             }
             return;
         }
@@ -625,8 +625,8 @@ public class WindowHost : ContentControl
         // box-shadow renders the frame's shadow unclipped.
         if (OuterDiv.IsConnected)
         {
-            OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, $"{Math.Round(frameW, 2).ToInvariantString()}px");
-            OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, $"{Math.Round(frameH, 2).ToInvariantString()}px");
+            OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, $"{Math.Round(frameW, 2)}px");
+            OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, $"{Math.Round(frameH, 2)}px");
         }
     }
 

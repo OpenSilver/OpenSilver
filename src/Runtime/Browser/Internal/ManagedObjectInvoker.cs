@@ -17,6 +17,7 @@ using System.Reflection;
 using System.Text.Json;
 using JSTYPE = System.Windows.Browser.ScriptObject.JSTYPE;
 using JSParam = System.Windows.Browser.ScriptObject.JSParam;
+using OpenSilver.Internal;
 
 namespace System.Windows.Browser.Internal;
 
@@ -405,7 +406,9 @@ internal sealed class ManagedObjectInvoker
     private static string MarshalNotFoundError() => MarshalError("Object doesn't support this property or method");
 
     private static string MarshalAsString(INTEROP_RESULT type, object value)
-        => $"({{ type: {(int)type}, value: {ScriptObject.ConvertToJavaScriptParam(value)} }})";
+        => Format($"({{ type: {(int)type}, value: {ScriptObject.ConvertToJavaScriptParam(value)} }})");
+
+    private static string Format(ref JSInterpolatedStringHandler handler) => handler.ToStringAndClear();
 
     private enum INTEROP_RESULT
     {

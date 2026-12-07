@@ -67,7 +67,7 @@ internal static class NativeScrollManager
         Debug.Assert(scroller.IsConnected);
 
         Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.nativeScroll.setMode('{scroller.Uid}',{(int)mode},{ToJs(canScrollX)},{ToJs(canScrollY)},{ToJs(isOpaque)},{ToJs(useNativeScrollBars)})");
+            $"osjs.nativeScroll.setMode('{scroller.Uid}',{(int)mode},{canScrollX},{canScrollY},{isOpaque},{useNativeScrollBars})");
     }
 
     internal static void SetExtent(HtmlElementReference scroller, double width, double height)
@@ -75,7 +75,7 @@ internal static class NativeScrollManager
         Debug.Assert(scroller.IsConnected);
 
         Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.nativeScroll.setExtent('{scroller.Uid}',{width.ToInvariantString()},{height.ToInvariantString()})");
+            $"osjs.nativeScroll.setExtent('{scroller.Uid}',{width},{height})");
     }
 
     internal static void ScrollTo(HtmlElementReference scroller, double x, double y)
@@ -83,7 +83,7 @@ internal static class NativeScrollManager
         Debug.Assert(scroller.IsConnected);
 
         Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.nativeScroll.scrollTo('{scroller.Uid}',{x.ToInvariantString()},{y.ToInvariantString()})");
+            $"osjs.nativeScroll.scrollTo('{scroller.Uid}',{x},{y})");
     }
 
     // Relative to the current offset of the DOM element, which can be ahead of the last offset
@@ -93,7 +93,7 @@ internal static class NativeScrollManager
         Debug.Assert(scroller.IsConnected);
 
         Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.nativeScroll.scrollBy('{scroller.Uid}',{dx.ToInvariantString()},{dy.ToInvariantString()})");
+            $"osjs.nativeScroll.scrollBy('{scroller.Uid}',{dx},{dy})");
     }
 
     // The browser scrolls with its own (smooth) wheel behavior. At the limits, the event keeps
@@ -123,8 +123,7 @@ internal static class NativeScrollManager
             return WheelResult.CannotScroll;
         }
 
-        string sArgs = Interop.GetVariableStringForJS(e.UIEventArg);
-        return (WheelResult)Interop.ExecuteJavaScriptInt32($"osjs.nativeScroll.onWheel('{scroller.Uid}',{sArgs})");
+        return (WheelResult)Interop.ExecuteJavaScriptInt32($"osjs.nativeScroll.onWheel('{scroller.Uid}',{e.UIEventArg})");
     }
 
     internal static void OnScrollNative(string id, double scrollLeft, double scrollTop)
@@ -134,6 +133,4 @@ internal static class NativeScrollManager
             scroller.OnNativeScroll(scrollLeft, scrollTop);
         }
     }
-
-    private static string ToJs(bool value) => value ? "true" : "false";
 }

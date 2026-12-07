@@ -11,9 +11,10 @@
 *  
 \*====================================================================================*/
 
-using System.Windows;
 using CSHTML5.Internal;
+using CSHTML5.Types;
 using OpenSilver.Internal;
+using System.Windows;
 
 namespace CSHTML5.Native.Html.Controls
 {
@@ -45,7 +46,7 @@ namespace CSHTML5.Native.Html.Controls
     /// </example>
     public class ImageElement : HtmlCanvasElement
     {
-        private object _jsImage;
+        private JSObjectRef _jsImage;
         private string _sourceCache;
         private string _source;
         private string _lastDrawnSource;
@@ -81,7 +82,7 @@ namespace CSHTML5.Native.Html.Controls
         /// </summary>
         public ImageElement() : base()
         {
-            _jsImage = OpenSilver.Interop.ExecuteJavaScript("document.createElement('img')");
+            _jsImage = (JSObjectRef)OpenSilver.Interop.ExecuteJavaScript("document.createElement('img')");
         }
 
         /// <summary>
@@ -96,10 +97,9 @@ namespace CSHTML5.Native.Html.Controls
         {
             if (this.Visibility == Visibility.Visible)
             {
-                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, jsContext2d);
+                var context2d = (JSObjectRef)jsContext2d;
 
-                string context2d = OpenSilver.Interop.GetVariableStringForJS(jsContext2d);
-                string image = OpenSilver.Interop.GetVariableStringForJS(_jsImage);
+                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, context2d);
 
                 if (this._lastDrawnSource != this._sourceCache
                     || this._lastDrawnWidth != this.Width
@@ -107,9 +107,9 @@ namespace CSHTML5.Native.Html.Controls
                 {
                     OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                         $"""
-                        {image}.width = {Width.ToInvariantString()};
-                        {image}.height = {Height.ToInvariantString()};
-                        {image}.src = {OpenSilver.Interop.GetVariableStringForJS(_sourceCache)};
+                        {_jsImage}.width = {Width};
+                        {_jsImage}.height = {Height};
+                        {_jsImage}.src = "{JS.Escape(_sourceCache)}";
                         """);
 
                     this._lastDrawnSource = this._sourceCache;
@@ -118,7 +118,7 @@ namespace CSHTML5.Native.Html.Controls
                 }
 
                 OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                    $"{context2d}.drawImage({image}, {(X + xParent).ToInvariantString()}, {(Y + yParent).ToInvariantString()})");
+                    $"{context2d}.drawImage({_jsImage}, {X + xParent}, {Y + yParent})");
             }
 
             return currentDrawingStyle;

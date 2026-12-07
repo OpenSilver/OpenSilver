@@ -12,7 +12,6 @@
 \*====================================================================================*/
 
 using System.Windows.Media;
-using OpenSilver.Internal;
 
 namespace System.Windows.Shapes
 {
@@ -55,7 +54,7 @@ namespace System.Windows.Shapes
                     {
                         Rectangle rect = (Rectangle)d;
                         double rx = (double)newValue;
-                        rect.SetSvgAttribute("rx", Math.Round(rx, 2).ToInvariantString());
+                        rect.SetSvgAttribute("rx", Math.Round(rx, 2));
                     },
                 });
 
@@ -86,7 +85,7 @@ namespace System.Windows.Shapes
                     {
                         Rectangle rect = (Rectangle)d;
                         double ry = (double)newValue;
-                        rect.SetSvgAttribute("ry", Math.Round(ry, 2).ToInvariantString());
+                        rect.SetSvgAttribute("ry", Math.Round(ry, 2));
                     },
                 });
 
@@ -234,10 +233,11 @@ namespace System.Windows.Shapes
 
         private void ArrangeNative(Rect rect)
         {
-            string x = Math.Round(rect.X, 2).ToInvariantString();
-            string y = Math.Round(rect.Y, 2).ToInvariantString();
-            string width = Math.Round(rect.Width, 2).ToInvariantString();
-            string height = Math.Round(rect.Height, 2).ToInvariantString();
+            double x = Math.Round(rect.X, 2);
+            double y = Math.Round(rect.Y, 2);
+            double width = Math.Round(rect.Width, 2);
+            double height = Math.Round(rect.Height, 2);
+
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                 $"osjs.arrangeRectangle('{SvgElement.Uid}',{x},{y},{width},{height})");
         }

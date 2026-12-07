@@ -11,12 +11,12 @@
 *  
 \*====================================================================================*/
 
-using System.Collections;
-using System.Collections.Generic;
-using System.Windows;
 using CSHTML5.Internal;
 using OpenSilver;
-using OpenSilver.Internal;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Windows;
 
 namespace System.IO.IsolatedStorage
 {
@@ -42,7 +42,7 @@ namespace System.IO.IsolatedStorage
 
         private int GetLength() => Interop.ExecuteJavaScriptInt32("window.localStorage.length");
 
-        private string GetKey(int index) => Interop.ExecuteJavaScriptString($"window.localStorage.key({index.ToInvariantString()})");
+        private string GetKey(int index) => Interop.ExecuteJavaScriptString($"window.localStorage.key({index})");
 
         private string GetKeysPrefix() => _keyPrefix;
 
@@ -150,8 +150,8 @@ namespace System.IO.IsolatedStorage
         /// </returns>
         public object this[string key]
         {
-            get => Interop.ExecuteJavaScriptString($"window.localStorage['{GetKeysPrefix() + key}']");
-            set => Interop.ExecuteJavaScriptVoid($"window.localStorage['{GetKeysPrefix() + key}'] = \"{ConvertToString(value)}\"", false);
+            get => Interop.ExecuteJavaScriptString($"window.localStorage['{GetKeysPrefix()}{key}']");
+            set => Interop.ExecuteJavaScriptVoid($"window.localStorage['{GetKeysPrefix()}{key}'] = \"{ConvertToString(value)}\"", false);
         }
 
         /// <summary>
@@ -161,7 +161,7 @@ namespace System.IO.IsolatedStorage
         /// <param name="value">The value to be stored.</param>
         public void Add(string key, object value)
         {
-            Interop.ExecuteJavaScriptVoid($"window.localStorage['{GetKeysPrefix() + key}'] = \"{ConvertToString(value)}\"");
+            Interop.ExecuteJavaScriptVoid($"window.localStorage['{GetKeysPrefix()}{key}'] = \"{ConvertToString(value)}\"");
         }
 
         private static string ConvertToString(object value)
@@ -170,7 +170,15 @@ namespace System.IO.IsolatedStorage
             {
                 return "null";
             }
-            return INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(value.ToInvariantString());
+
+            if (value is IFormattable formattable)
+            {
+                return INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(formattable.ToString(null, CultureInfo.InvariantCulture));
+            }
+            else
+            {
+                return INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(value.ToString());
+            }
         }
 
         /// <summary>
@@ -182,7 +190,7 @@ namespace System.IO.IsolatedStorage
             List<string> keys = (List<string>)Keys;
             foreach (string key in keys)
             {
-                Interop.ExecuteJavaScriptVoid($"window.localStorage.removeItem('{GetKeysPrefix() + key}')");
+                Interop.ExecuteJavaScriptVoid($"window.localStorage.removeItem('{GetKeysPrefix()}{key}')");
             }
         }
 
@@ -194,7 +202,7 @@ namespace System.IO.IsolatedStorage
         /// <returns>true if the dictionary contains the specified key; otherwise, false.</returns>
         public bool Contains(string key)
         {
-            return Interop.ExecuteJavaScriptBoolean($"!!window.localStorage.getItem('{GetKeysPrefix() + key}')");
+            return Interop.ExecuteJavaScriptBoolean($"!!window.localStorage.getItem('{GetKeysPrefix()}{key}')");
         }
 
         /// <summary>
@@ -206,7 +214,7 @@ namespace System.IO.IsolatedStorage
         {
             if (Contains(key))
             {
-                Interop.ExecuteJavaScriptVoid($"window.localStorage.removeItem('{GetKeysPrefix() + key}')");
+                Interop.ExecuteJavaScriptVoid($"window.localStorage.removeItem('{GetKeysPrefix()}{key}')");
                 return true;
             }
 

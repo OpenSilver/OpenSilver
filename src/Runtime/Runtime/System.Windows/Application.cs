@@ -946,8 +946,7 @@ namespace System.Windows
 
                 if (e.Handled)
                 {
-                    OpenSilver.Interop.ExecuteJavaScriptVoid(
-                        $"{OpenSilver.Interop.GetVariableStringForJS(jsEventArg)}.preventDefault()");
+                    OpenSilver.Interop.ExecuteJavaScriptVoid($"{jsEventArg}.preventDefault()");
                 }
                 else
                 {

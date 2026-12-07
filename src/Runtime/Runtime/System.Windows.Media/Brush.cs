@@ -160,11 +160,9 @@ namespace System.Windows.Media
 
             public static DefaultSvgBrush Instance { get; } = new();
 
-            public void DestroyBrush(Shape shape) { }
+            public void Apply(Shape shape, string attribute) => shape.SetSvgAttribute(attribute, "none");
 
-            public string GetBrush(Shape shape) => "none";
-
-            public void RenderBrush(Shape shape) { }
+            public void Unapply(Shape shape, string attribute) => shape.RemoveSvgAttribute(attribute);
         }
     }
 }

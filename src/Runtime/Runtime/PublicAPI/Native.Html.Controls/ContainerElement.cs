@@ -14,7 +14,7 @@
 using System.Collections.Generic;
 using System.Windows.Markup;
 using System.Windows;
-using OpenSilver.Internal;
+using CSHTML5.Types;
 
 namespace CSHTML5.Native.Html.Controls
 {
@@ -84,13 +84,14 @@ namespace CSHTML5.Native.Html.Controls
         {
             if (this.Visibility == Visibility.Visible)
             {
-                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, jsContext2d);
+                var context2d = (JSObjectRef)jsContext2d;
 
-                string context2d = OpenSilver.Interop.GetVariableStringForJS(jsContext2d);
-                string x = (X + xParent).ToInvariantString();
-                string y = (Y + yParent).ToInvariantString();
-                string width = Width.ToInvariantString();
-                string height = Height.ToInvariantString();
+                currentDrawingStyle = this.ApplyStyle(currentDrawingStyle, context2d);
+
+                double x = X + xParent;
+                double y = Y + yParent;
+                double width = Width;
+                double height = Height;
 
                 OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                     $"""

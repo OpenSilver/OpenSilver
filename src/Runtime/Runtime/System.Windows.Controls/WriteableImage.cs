@@ -13,7 +13,6 @@
 
 using CSHTML5.Internal;
 using OpenSilver;
-using OpenSilver.Internal;
 using System.Buffers;
 using System.IO;
 using System.IO.Compression;
@@ -335,10 +334,8 @@ public sealed class WriteableImage : FrameworkElement
             ArrayPool<byte>.Shared.Return(compressed);
         }
 
-        string width = _pixelWidth.ToInvariantString();
-        string height = _pixelHeight.ToInvariantString();
         OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.writeableImage.transferBytesBase64('{_canvas.Uid}', '{base64}', {width}, {height})");
+            $"osjs.writeableImage.transferBytesBase64('{_canvas.Uid}', '{base64}', {_pixelWidth}, {_pixelHeight})");
     }
 
     private static int GetDeflateBound(int uncompressedLength)

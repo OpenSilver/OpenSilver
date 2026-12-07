@@ -11,10 +11,10 @@
 *  
 \*====================================================================================*/
 
-using System.Text;
+using OpenSilver.Buffers;
 using System.Web;
-using System.Windows.Media;
 using System.Windows;
+using System.Windows.Media;
 
 namespace OpenSilver.Internal.Media;
 
@@ -32,17 +32,17 @@ internal readonly struct FontProperties
 
     public int CharacterSpacing { get; init; }
 
-    internal void AppendCssFont(StringBuilder builder) =>
-        AppendCssFont(builder, FontStyle, FontWeight, FontSize, LineHeight, FontFamily, false);
+    internal void AppendCssFont(JSBufferWriter writer) =>
+        AppendCssFont(writer, FontStyle, FontWeight, FontSize, LineHeight, FontFamily, false);
 
-    internal static void AppendCssFontAsHtml(StringBuilder builder,
+    internal static void AppendCssFontAsHtml(JSBufferWriter writer,
         FontStyle fontStyle,
         FontWeight fontWeight,
         double fontSize,
         double lineHeight,
-        FontFamily fontFamily) => AppendCssFont(builder, fontStyle, fontWeight, fontSize, lineHeight, fontFamily, true);
+        FontFamily fontFamily) => AppendCssFont(writer, fontStyle, fontWeight, fontSize, lineHeight, fontFamily, true);
 
-    private static void AppendCssFont(StringBuilder builder,
+    private static void AppendCssFont(JSBufferWriter writer,
         FontStyle fontStyle,
         FontWeight fontWeight,
         double fontSize,
@@ -50,20 +50,14 @@ internal readonly struct FontProperties
         FontFamily fontFamily,
         bool htmlEncode)
     {
-        builder.Append(ToCssFontStyle(fontStyle))
-               .Append(' ')
-               .Append(ToCssFontWeight(fontWeight))
-               .Append(' ')
-               .Append(ToCssPxFontSize(fontSize));
+        writer.Write($"{ToCssFontStyle(fontStyle)} {ToCssFontWeight(fontWeight)} {ToCssPxFontSize(fontSize)}");
 
         if (lineHeight != 0.0)
         {
-            builder.Append(" / ")
-                   .Append(ToCssLineHeight(lineHeight));
+            writer.Write($" / {ToCssLineHeight(lineHeight)}");
         }
 
-        builder.Append(' ')
-               .Append(ToCssFontFamily(fontFamily, htmlEncode));
+        writer.Write($" {ToCssFontFamily(fontFamily, htmlEncode)}");
     }
 
     internal static string ToCssFontStyle(FontStyle fontStyle) =>
@@ -74,16 +68,23 @@ internal readonly struct FontProperties
             _ => "italic",
         };
 
-    internal static string ToCssFontWeight(FontWeight fontWeight) => fontWeight.ToOpenTypeWeight().ToInvariantString();
+    internal static int ToCssFontWeight(FontWeight fontWeight) => fontWeight.ToOpenTypeWeight();
 
-    internal static string ToCssPxFontSize(double fontSize) => $"{fontSize.ToInvariantString()}px";
+    internal static JSFormattable<double> ToCssPxFontSize(double fontSize) => CSS.Px(fontSize);
 
-    internal static string ToCssLineHeight(double lineHeight) =>
-        lineHeight switch
+    internal static JSFormattable<double> ToCssLineHeight(double lineHeight) => new(lineHeight, WriteLineHeight);
+
+    private static void WriteLineHeight(double lineHeight, JSBufferWriter writer)
+    {
+        if (lineHeight == 0.0)
         {
-            0.0 => "normal",
-            _ => $"{lineHeight.ToInvariantString()}px",
-        };
+            writer.Write("normal");
+        }
+        else
+        {
+            writer.WriteJavaScriptFormattable(CSS.Px(lineHeight));
+        }
+    }
 
     internal static string ToCssLineStackingStrategy(LineStackingStrategy strategy) =>
         strategy switch
@@ -103,14 +104,19 @@ internal readonly struct FontProperties
         }
         return font;
     }
-    
-    internal static string ToCssLetterSpacing(int spacing)
+
+    internal static JSFormattable<int> ToCssLetterSpacing(int spacing) => new(spacing, WriteLetterSpacing);
+
+    private static void WriteLetterSpacing(int spacing, JSBufferWriter writer)
     {
-        return spacing switch
+        if (spacing == 0)
         {
-            0 => "normal",
-            _ => $"{(spacing / 1000.0).ToInvariantString()}em",
-        };
+            writer.Write("normal");
+        }
+        else
+        {
+            writer.WriteJavaScriptFormattable(CSS.Em(spacing / 1000.0));
+        }
     }
 
     internal static string ToCssTextDecoration(TextDecorationCollection textDecoration) => textDecoration?.ToHtmlString() ?? "none";

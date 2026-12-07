@@ -11,20 +11,20 @@
 *  
 \*====================================================================================*/
 
-using System;
+using CSHTML5.Internal;
+using CSHTML5.Types;
+using OpenSilver.Internal;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
 using System.Net;
 using System.Windows;
-using CSHTML5;
-using CSHTML5.Internal;
 
 namespace System
 {
     internal sealed class INTERNAL_WebRequestHelper_JSOnly
     {
-        object _xmlHttpRequest;
+        private JSObjectRef _xmlHttpRequest;
 
         /// <summary>
         /// Occurs when the string download is completed.
@@ -96,10 +96,10 @@ namespace System
                 DownloadStringCompleted -= callbackMethod;
                 DownloadStringCompleted += callbackMethod;
             }
-            SetCallbackMethod((object)_xmlHttpRequest, OnDownloadStringCompleted);
+            SetCallbackMethod(_xmlHttpRequest, OnDownloadStringCompleted);
 
             //create the request:
-            CreateRequest((object)_xmlHttpRequest, address.OriginalString, Method, isAsync);
+            CreateRequest(_xmlHttpRequest, address.OriginalString, Method, isAsync);
 
             if (!WebServiceUrlToJsCredentialsSupported.ContainsKey(address.OriginalString))
             {
@@ -123,46 +123,46 @@ namespace System
             // on "Origin" and running the app from the file always set the Origin to null:
             // to test credential, make sure to run it in local server
             // headers.Add("Origin", "http://Something.com/");
-            EnableCookies((object)_xmlHttpRequest, WebServiceUrlToJsCredentialsSupported[address.OriginalString]);
+            EnableCookies(_xmlHttpRequest, WebServiceUrlToJsCredentialsSupported[address.OriginalString]);
 
             if (headers != null && headers.Count > 0)
             {
                 foreach (string key in headers.Keys)
                 {
-                    SetRequestHeader((object)_xmlHttpRequest, key, headers[key]);
+                    SetRequestHeader(_xmlHttpRequest, key, headers[key]);
                 }
             }
 
             if (askForUnsafeRequest) // if the settings of the request are still unsafe
             {
                 // handle special errors especially crash in pre flight, that GetHasError doesn't catch
-                SetErrorCallback((object)_xmlHttpRequest, OnError);
+                SetErrorCallback(_xmlHttpRequest, OnError);
 
                 // save the inputs to resend the request in case of error
                 SaveParameters(address, Method, sender, headers, callbackMethod, body, isAsync);
 
                 // safe request, will resend the request with different settings if it crashes.
-                return SendUnsafeRequest((object)_xmlHttpRequest, address.OriginalString, Method, isAsync, body);
+                return SendUnsafeRequest(_xmlHttpRequest, address.OriginalString, Method, isAsync, body);
             }
             else
             {
-                SendRequest((object)_xmlHttpRequest, address.OriginalString, Method, isAsync, body);
+                SendRequest(_xmlHttpRequest, address.OriginalString, Method, isAsync, body);
             }
 
-            string result = GetResult((object)_xmlHttpRequest);
+            string result = GetResult(_xmlHttpRequest);
 
-            if (GetHasError((object)_xmlHttpRequest))
+            if (GetHasError(_xmlHttpRequest))
             {
                 if (result.IndexOf(":Fault>") == -1) // We make a special case to not consider FaultExceptions as a server Internal error. The error will be handled later in CSHTML5_ClientBase.WebMethodsCaller.ReadAndPrepareResponse
                 {
-	                throw new Exception("The remote server has returned an error: (" + GetCurrentStatus((object)_xmlHttpRequest) + ") " + GetCurrentStatusText((object)_xmlHttpRequest) + ".");
+	                throw new Exception("The remote server has returned an error: (" + GetCurrentStatus(_xmlHttpRequest) + ") " + GetCurrentStatusText(_xmlHttpRequest) + ".");
                 }
             }
             else
             {
                 //we check whether the server could be found at all. It is not definite that readyState = 4 and status = 0 means that the server could not be found but that's the only example I have met so far and we're a bit poor on informations anyway.
-                int currentReadyState = GetCurrentReadyState((object)_xmlHttpRequest);
-                int currentStatus = GetCurrentStatus((object)_xmlHttpRequest);
+                int currentReadyState = GetCurrentReadyState(_xmlHttpRequest);
+                int currentStatus = GetCurrentStatus(_xmlHttpRequest);
                 if ((currentStatus == 0 && !GetIsFileProtocol()) && (currentReadyState == 4 || currentReadyState == 1)) //we could replace that "if" with a method since it is used in SetEventArgs. //Note: see note on the same test in SetEventArgs
                 {
                     if (!isAsync) // Note: we only throw the exception when the call is not asynchronous because it is dealt with in the callback (defined by SetCallbackMethod and automatically called by SendRequest).
@@ -191,10 +191,10 @@ namespace System
             {
                 try
                 {
-                    SendRequest((object)_xmlHttpRequest, address, method, isAsync, body);
+                    SendRequest(_xmlHttpRequest, address, method, isAsync, body);
 
                     ResendRequestInCaseOfPreflightError(false);
-                    return GetResult((object)_xmlHttpRequest);
+                    return GetResult(_xmlHttpRequest);
                 }
                 catch
                 {
@@ -206,7 +206,7 @@ namespace System
                     else
                     {
                         ResendRequestInCaseOfPreflightError(false);
-                        return GetResult((object)_xmlHttpRequest); // normally, in this method, crash are due to preflight errors, we are not suppose to arrive here
+                        return GetResult(_xmlHttpRequest); // normally, in this method, crash are due to preflight errors, we are not suppose to arrive here
                     }
                 }
             }
@@ -214,8 +214,8 @@ namespace System
             {
                 // in asynchronous mode, the error callback will directly arrive in OnError, and it will resend this request
                 _isFirstTryAtSendingUnsafeRequest = true;
-                SendRequest((object)_xmlHttpRequest, address, method, isAsync, body);
-                return GetResult((object)_xmlHttpRequest);
+                SendRequest(_xmlHttpRequest, address, method, isAsync, body);
+                return GetResult(_xmlHttpRequest);
             }
         }
 
@@ -254,7 +254,7 @@ namespace System
             get
             {
                 //CurrentReadyState = 4 and CurrentStatus = 0 (unsend) seem to mean error in preflight, but no more informations
-                return (GetCurrentReadyState((object)_xmlHttpRequest) == 4 && GetCurrentStatus((object)_xmlHttpRequest) == 0);
+                return (GetCurrentReadyState(_xmlHttpRequest) == 4 && GetCurrentStatus(_xmlHttpRequest) == 0);
             }
         }
 
@@ -292,62 +292,52 @@ namespace System
         }
 
         private static bool GetIsFileProtocol()
-            => OpenSilver.Interop.ExecuteJavaScriptBoolean(@"(document.location.protocol === 'file:')");
+            => OpenSilver.Interop.ExecuteJavaScriptBoolean("(document.location.protocol === 'file:')");
 
-        private static void SetRequestHeader(object xmlHttpRequest, string key, string header)
+        private static void SetRequestHeader(JSObjectRef xmlHttpRequest, string key, string header)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sKey = OpenSilver.Interop.GetVariableStringForJS(key);
-            string sHeader = OpenSilver.Interop.GetVariableStringForJS(header);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.setRequestHeader({sKey}, {sHeader})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.setRequestHeader(\"{JS.Escape(key)}\", \"{JS.Escape(header)}\")");
         }
 
-        internal static object GetWebRequest()
-            => OpenSilver.Interop.ExecuteJavaScript("new XMLHttpRequest()");
+        internal static JSObjectRef GetWebRequest()
+            => (JSObjectRef)OpenSilver.Interop.ExecuteJavaScript("new XMLHttpRequest()");
 
-        internal static void SetCallbackMethod(object xmlHttpRequest, Action OnDownloadStatusCompleted)
+        internal static void SetCallbackMethod(JSObjectRef xmlHttpRequest, Action OnDownloadStatusCompleted)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback(OnDownloadStatusCompleted));
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.onloadend = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.onloadend = {JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback(OnDownloadStatusCompleted)}");
         }
 
-        private static void CreateRequest(object xmlHttpRequest, string address, string method, bool isAsync)
+        private static void CreateRequest(JSObjectRef xmlHttpRequest, string address, string method, bool isAsync)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sAddress = OpenSilver.Interop.GetVariableStringForJS(address);
-            string sMethod = OpenSilver.Interop.GetVariableStringForJS(method);
-            string sAsync = OpenSilver.Interop.GetVariableStringForJS(isAsync);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.open({sMethod}, {sAddress}, {sAsync})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.open(\"{JS.Escape(method)}\", \"{JS.Escape(address)}\", {isAsync})");
         }
 
-        private static void EnableCookies(object xmlHttpRequest, bool value)
+        private static void EnableCookies(JSObjectRef xmlHttpRequest, bool value)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string enableCookies = OpenSilver.Interop.GetVariableStringForJS(value);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.withCredentials = {enableCookies}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.withCredentials = {value}");
         }
 
-        internal static void SetErrorCallback(object xmlHttpRequest, Action onError)
+        internal static void SetErrorCallback(JSObjectRef xmlHttpRequest, Action onError)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sCallback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback(onError));
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.onerror = {sCallback}");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.onerror = {JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback(onError)}");
         }
 
 
         internal static void ConsoleLog_JSOnly(string message)
         {
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"console.log({OpenSilver.Interop.GetVariableStringForJS(message)})");
+            OpenSilver.Interop.ExecuteJavaScriptVoid($"console.log(\"{JS.Escape(message)}\")");
         }
 
-        internal static void SendRequest(object xmlHttpRequest, string address, string method, bool isAsync, string body)
+        internal static void SendRequest(JSObjectRef xmlHttpRequest, string address, string method, bool isAsync, string body)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            string sBody = OpenSilver.Interop.GetVariableStringForJS(body);
-            OpenSilver.Interop.ExecuteJavaScriptVoid($"{sRequest}.send({sBody})");
+            if (body is null)
+            {
+                OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.send(null)");
+            }
+            else
+            {
+                OpenSilver.Interop.ExecuteJavaScriptVoid($"{xmlHttpRequest}.send(\"{JS.Escape(body)}\")");
+            }
         }
 
         private void OnDownloadStringCompleted()
@@ -366,13 +356,13 @@ namespace System
 
         private void SetEventArgs(INTERNAL_WebRequestHelper_JSOnly_RequestCompletedEventArgs e)
         {
-            int currentReadyState = GetCurrentReadyState((object)_xmlHttpRequest);
-            int currentStatus = GetCurrentStatus((object)_xmlHttpRequest);
+            int currentReadyState = GetCurrentReadyState(_xmlHttpRequest);
+            int currentStatus = GetCurrentStatus(_xmlHttpRequest);
             string errorMessage = null;
-            if (GetHasError((object)_xmlHttpRequest))
+            if (GetHasError(_xmlHttpRequest))
             {
                 //cases where current status represents an error (like 404 for page not found)
-                errorMessage = string.Format("{0} - {1}",currentStatus, GetCurrentStatusText((object)_xmlHttpRequest));
+                errorMessage = string.Format("{0} - {1}",currentStatus, GetCurrentStatusText(_xmlHttpRequest));
             }
             else if (currentReadyState == 0 && !e.Cancelled)
             {
@@ -394,34 +384,30 @@ namespace System
             {
                 e.Error = new Exception(errorMessage);
             }
-            e.Result = GetResult((object)_xmlHttpRequest);
+            e.Result = GetResult(_xmlHttpRequest);
         }
 
-        private static int GetCurrentReadyState(object xmlHttpRequest)
+        private static int GetCurrentReadyState(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return OpenSilver.Interop.ExecuteJavaScriptInt32($"{sRequest}.readyState");
+            return OpenSilver.Interop.ExecuteJavaScriptInt32($"{xmlHttpRequest}.readyState");
         }
 
-        private static int GetCurrentStatus(object xmlHttpRequest)
+        private static int GetCurrentStatus(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return OpenSilver.Interop.ExecuteJavaScriptInt32($"{sRequest}.status");
+            return OpenSilver.Interop.ExecuteJavaScriptInt32($"{xmlHttpRequest}.status");
         }
 
-        private static string GetCurrentStatusText(object xmlHttpRequest)
+        private static string GetCurrentStatusText(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return OpenSilver.Interop.ExecuteJavaScriptString($"{sRequest}.statusText");
+            return OpenSilver.Interop.ExecuteJavaScriptString($"{xmlHttpRequest}.statusText");
         }
 
-        private static string GetResult(object xmlHttpRequest)
+        private static string GetResult(JSObjectRef xmlHttpRequest)
         {
-            string sRequest = OpenSilver.Interop.GetVariableStringForJS(xmlHttpRequest);
-            return OpenSilver.Interop.ExecuteJavaScriptString($"{sRequest}.responseText");
+            return OpenSilver.Interop.ExecuteJavaScriptString($"{xmlHttpRequest}.responseText");
         }
 
-        private static bool GetHasError(object xmlHttpRequest)
+        private static bool GetHasError(JSObjectRef xmlHttpRequest)
         {
             int currentStatus = GetCurrentStatus(xmlHttpRequest);
             //note: 4XX status corresponds to a client error (basically the  request is badly formatted or unauthorized... so it is not accepted by the server)

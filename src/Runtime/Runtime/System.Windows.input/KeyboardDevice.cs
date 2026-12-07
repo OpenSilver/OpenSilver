@@ -310,8 +310,7 @@ public abstract class KeyboardDevice : InputDevice
             return;
         }
 
-        uint nativeKeyCode = OpenSilver.Interop.ExecuteJavaScriptUInt32(
-            $"osjs.keyFromKeyboardEvent({OpenSilver.Interop.GetVariableStringForJS(jsEventArg)})", false);
+        uint nativeKeyCode = OpenSilver.Interop.ExecuteJavaScriptUInt32($"osjs.keyFromKeyboardEvent({jsEventArg})", false);
 
         if (nativeKeyCode > int.MaxValue)
         {
@@ -367,8 +366,7 @@ public abstract class KeyboardDevice : InputDevice
             return;
         }
 
-        uint nativeKeyCode = OpenSilver.Interop.ExecuteJavaScriptUInt32(
-            $"osjs.keyFromKeyboardEvent({OpenSilver.Interop.GetVariableStringForJS(jsEventArg)})", false);
+        uint nativeKeyCode = OpenSilver.Interop.ExecuteJavaScriptUInt32($"osjs.keyFromKeyboardEvent({jsEventArg})", false);
 
         if (nativeKeyCode > int.MaxValue)
         {
@@ -415,8 +413,7 @@ public abstract class KeyboardDevice : InputDevice
             return;
         }
 
-        uint nativeKeyCode = OpenSilver.Interop.ExecuteJavaScriptUInt32(
-            $"osjs.keyFromKeyboardEvent({OpenSilver.Interop.GetVariableStringForJS(jsEventArg)})", false);
+        uint nativeKeyCode = OpenSilver.Interop.ExecuteJavaScriptUInt32($"osjs.keyFromKeyboardEvent({jsEventArg})", false);
 
         if (nativeKeyCode > ushort.MaxValue)
         {

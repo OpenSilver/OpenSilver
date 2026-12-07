@@ -280,9 +280,13 @@ public class Window : ContentControl, IResizeObserverListener
 
         string rootId = app.GetRootDiv().Uid;
         OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-            $"(function(){{ var overlay=document.getElementById('{_overlayDiv.Uid}');" +
-            $"var root=document.getElementById('{rootId}');" +
-            $"if(overlay && root) root.appendChild(overlay); }})()");
+            $$"""
+            (function() {
+              const overlay = document.getElementById('{{_overlayDiv.Uid}}');
+              const root = document.getElementById('{{rootId}}');
+              if (overlay && root) root.appendChild(overlay);
+            })()
+            """);
 
         // Owned windows always stay in front of their owner
         foreach (var owned in _ownedWindows)
@@ -1459,8 +1463,8 @@ public class Window : ContentControl, IResizeObserverListener
         // Remove the 100% override so the layout system can size to content
         _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, string.Empty);
         _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, string.Empty);
-        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Left, $"{_restoreLeft.ToInvariantString()}px");
-        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Top, $"{_restoreTop.ToInvariantString()}px");
+        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Left, $"{_restoreLeft}px");
+        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Top, $"{_restoreTop}px");
 
         _windowHost.VisualOffset = new Vector(_restoreLeft, _restoreTop);
 
@@ -1736,8 +1740,8 @@ public class Window : ContentControl, IResizeObserverListener
 
         _windowHost.VisualOffset = new Vector(left, top);
 
-        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Left, $"{left.ToInvariantString()}px");
-        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Top, $"{top.ToInvariantString()}px");
+        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Left, $"{left}px");
+        _windowHost.OuterDiv.SetCssStyleProperty(CssPropertyNames.Top, $"{top}px");
     }
 
     /// <summary>

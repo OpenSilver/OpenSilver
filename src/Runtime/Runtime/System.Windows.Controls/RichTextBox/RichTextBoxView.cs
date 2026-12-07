@@ -18,7 +18,6 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using System.Web;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -131,7 +130,7 @@ internal sealed class RichTextBoxView : TextViewBase
         double maxWidth = double.IsPositiveInfinity(constraint.Width) ? -1 : constraint.Width;
         double maxHeight = double.IsPositiveInfinity(constraint.Height) ? -1 : constraint.Height;
         string size = Interop.ExecuteJavaScriptString(
-            $"osjs.richTextViewManager.measureView('{OuterDiv.Uid}', {maxWidth.ToInvariantString()}, {maxHeight.ToInvariantString()})");
+            $"osjs.richTextViewManager.measureView('{OuterDiv.Uid}', {maxWidth}, {maxHeight})");
 
         int i = size.IndexOf('|');
         ReadOnlySpan<char> w = size.AsSpan(0, i);
@@ -190,7 +189,7 @@ internal sealed class RichTextBoxView : TextViewBase
         }
 
         Interop.ExecuteJavaScriptVoid(
-            $"osjs.richTextViewManager.setSelectedText('{OuterDiv.Uid}', {HttpUtility.JavaScriptStringEncode(text, true)})");
+            $"osjs.richTextViewManager.setSelectedText('{OuterDiv.Uid}', \"{JS.Escape(text)}\")");
 
         OnContentChanged(true);
     }
@@ -212,8 +211,7 @@ internal sealed class RichTextBoxView : TextViewBase
             return;
         }
 
-        Interop.ExecuteJavaScriptVoid(
-            $"osjs.richTextViewManager.select('{OuterDiv.Uid}', {start.ToInvariantString()}, {length.ToInvariantString()})");
+        Interop.ExecuteJavaScriptVoid($"osjs.richTextViewManager.select('{OuterDiv.Uid}', {start}, {length})");
     }
 
     internal object GetFormat(DependencyProperty dp)
@@ -354,7 +352,7 @@ internal sealed class RichTextBoxView : TextViewBase
         {
             if (value is FontWeight fontWeight)
             {
-                FormatNative(FontWeightName, FontProperties.ToCssFontWeight(fontWeight));
+                FormatNative(FontWeightName, FontProperties.ToCssFontWeight(fontWeight).ToString(CultureInfo.InvariantCulture));
             }
         }
         else if (dp == TextElement.FontStyleProperty)
@@ -371,26 +369,26 @@ internal sealed class RichTextBoxView : TextViewBase
         }
         else if (dp == TextElement.FontSizeProperty)
         {
-            FormatNative(FontSizeName, FontProperties.ToCssPxFontSize(Convert.ToDouble(value, CultureInfo.InvariantCulture)));
+            FormatNative(FontSizeName, FontProperties.ToCssPxFontSize(Convert.ToDouble(value, CultureInfo.InvariantCulture)).ToString(64));
         }
         else if (dp == TextElement.ForegroundProperty)
         {
             string cssColor = value switch
             {
-                Color color => color.ToHtmlString(1.0),
-                SolidColorBrush scb => scb.ToHtmlString(),
-                string sColor => Color.Parse(sColor).ToHtmlString(1.0),
+                Color color => CSS.HexColor(color).ToString(9),
+                SolidColorBrush scb => CSS.HexColor(scb).ToString(9),
+                string sColor => CSS.HexColor(Color.Parse(sColor)).ToString(9),
                 _ => string.Empty,
             };
             FormatNative(FontColorName, cssColor);
         }
         else if (dp == TextElement.CharacterSpacingProperty)
         {
-            FormatNative(LetterSpacingName, FontProperties.ToCssLetterSpacing(Convert.ToInt32(value, CultureInfo.InvariantCulture)));
+            FormatNative(LetterSpacingName, FontProperties.ToCssLetterSpacing(Convert.ToInt32(value, CultureInfo.InvariantCulture)).ToString(64));
         }
         else if (dp == Block.LineHeightProperty)
         {
-            FormatNative(LineHeightName, FontProperties.ToCssLineHeight(Convert.ToDouble(value, CultureInfo.InvariantCulture)));
+            FormatNative(LineHeightName, FontProperties.ToCssLineHeight(Convert.ToDouble(value, CultureInfo.InvariantCulture)).ToString(64));
         }
         else if (dp == Block.TextAlignmentProperty)
         {
@@ -413,7 +411,7 @@ internal sealed class RichTextBoxView : TextViewBase
         }
 
         Interop.ExecuteJavaScriptVoid(
-            $"osjs.richTextViewManager.format('{OuterDiv.Uid}', '{property}', {HttpUtility.JavaScriptStringEncode(value, true)})");
+            $"osjs.richTextViewManager.format('{OuterDiv.Uid}', '{property}', \"{JS.Escape(value)}\")");
 
         OnContentChanged(true);
     }
@@ -519,7 +517,7 @@ internal sealed class RichTextBoxView : TextViewBase
 
         run.SetAttribute(nameof(TextElement.FontSize), format.FontSize switch
         {
-            null or "" => ((double)GetValue(TextElement.FontSizeProperty)).ToInvariantString(),
+            null or "" => ((double)GetValue(TextElement.FontSizeProperty)).ToString(CultureInfo.InvariantCulture),
             _ => format.FontSize.Substring(0, format.FontSize.Length - 2), // Remove 'px'
         });
 
@@ -540,8 +538,8 @@ internal sealed class RichTextBoxView : TextViewBase
                 format.CharacterSpacing.AsSpan(0, format.CharacterSpacing.Length - 2), // Remove 'em'
                 NumberStyles.Float | NumberStyles.AllowThousands,
                 CultureInfo.InvariantCulture,
-                out double cSpacing) => ((int)(1000 * cSpacing)).ToInvariantString(),
-            _ => ((int)GetValue(TextElement.CharacterSpacingProperty)).ToInvariantString(),
+                out double cSpacing) => ((int)(1000 * cSpacing)).ToString(CultureInfo.InvariantCulture),
+            _ => ((int)GetValue(TextElement.CharacterSpacingProperty)).ToString(CultureInfo.InvariantCulture),
         });
 
         run.SetAttribute(nameof(Inline.TextDecorations), format.TextDecorations switch
@@ -644,7 +642,7 @@ internal sealed class RichTextBoxView : TextViewBase
             return [];
         }
 
-        return Interop.ExecuteJavaScriptString($"osjs.richTextViewManager.getContents('{OuterDiv.Uid}', {start.ToInvariantString()}, {length.ToInvariantString()})") switch
+        return Interop.ExecuteJavaScriptString($"osjs.richTextViewManager.getContents('{OuterDiv.Uid}', {start}, {length})") switch
         {
             "" or null => [],
             string contents => JsonSerializer.Deserialize<QuillDelta[]>(contents, SerializerOptions),
@@ -658,8 +656,7 @@ internal sealed class RichTextBoxView : TextViewBase
             return;
         }
 
-        Interop.ExecuteJavaScriptVoid(
-            $"osjs.richTextViewManager.enable('{OuterDiv.Uid}', {(value ? "true" : "false")})");
+        Interop.ExecuteJavaScriptVoid($"osjs.richTextViewManager.enable('{OuterDiv.Uid}', {value})");
     }
 
     internal void SetContentsFromBlocks()
@@ -750,7 +747,7 @@ internal sealed class RichTextBoxView : TextViewBase
     }
 
     private void SetAcceptsReturn(bool value) =>
-        Interop.ExecuteJavaScriptVoidAsync($"osjs.richTextViewManager.setAcceptsReturn('{OuterDiv.Uid}', '{(value ? "true" : "false")}')");
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.richTextViewManager.setAcceptsReturn('{OuterDiv.Uid}', '{value}')");
 
     internal void OnAcceptsTabChanged(bool acceptsTab)
     {
@@ -761,7 +758,7 @@ internal sealed class RichTextBoxView : TextViewBase
     }
 
     private void SetAcceptsTab(bool value) =>
-        Interop.ExecuteJavaScriptVoidAsync($"osjs.richTextViewManager.setAcceptsTab('{OuterDiv.Uid}', '{(value ? "true" : "false")}')");
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.richTextViewManager.setAcceptsTab('{OuterDiv.Uid}', '{value}')");
 
     private void OnContentChanged(bool invalidateModel)
     {
@@ -895,8 +892,8 @@ internal sealed class RichTextBoxView : TextViewBase
                         Image = new QuillImage { ImageData = image.GetImageData() },
                         Attributes = new QuillRangeFormat
                         {
-                            Width = double.IsNaN(image.Width) ? string.Empty : image.Width.ToInvariantString(),
-                            Height = double.IsNaN(image.Height) ? string.Empty : image.Height.ToInvariantString(),
+                            Width = double.IsNaN(image.Width) ? string.Empty : image.Width.ToString(CultureInfo.InvariantCulture),
+                            Height = double.IsNaN(image.Height) ? string.Empty : image.Height.ToString(CultureInfo.InvariantCulture),
                             OriginalSource = image.GetOriginalSource(),
                             ObjectFit = InlineImageContainer.ConvertStretch(image.Stretch),
                         },
@@ -919,7 +916,7 @@ internal sealed class RichTextBoxView : TextViewBase
             return new QuillRangeFormat
             {
                 TextAlignment = FontProperties.ToCssTextAlignment(Block.GetTextAlignment(textElement)),
-                LineHeight = FontProperties.ToCssLineHeight(Block.GetLineHeight(textElement)),
+                LineHeight = FontProperties.ToCssLineHeight(Block.GetLineHeight(textElement)).ToString(64),
             };
         }
 
@@ -931,11 +928,11 @@ internal sealed class RichTextBoxView : TextViewBase
                 Attributes = new QuillRangeFormat
                 {
                     FontFamily = FontProperties.ToCssFontFamily(run.FontFamily),
-                    FontWeight = FontProperties.ToCssFontWeight(run.FontWeight),
+                    FontWeight = FontProperties.ToCssFontWeight(run.FontWeight).ToString(CultureInfo.InvariantCulture),
                     FontStyle = FontProperties.ToCssFontStyle(run.FontStyle),
-                    FontSize = FontProperties.ToCssPxFontSize(run.FontSize),
-                    Foreground = (run.Foreground as SolidColorBrush)?.ToHtmlString(),
-                    CharacterSpacing = FontProperties.ToCssLetterSpacing(run.CharacterSpacing),
+                    FontSize = FontProperties.ToCssPxFontSize(run.FontSize).ToString(64),
+                    Foreground = run.Foreground is SolidColorBrush scb ? CSS.HexColor(scb).ToString(9) : null,
+                    CharacterSpacing = FontProperties.ToCssLetterSpacing(run.CharacterSpacing).ToString(64),
                     TextDecorations = FontProperties.ToCssTextDecoration(run.TextDecorations),
                 },
             };

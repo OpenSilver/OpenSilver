@@ -11,12 +11,13 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Internal;
+using OpenSilver.Internal.Media;
+using OpenSilver.Internal.Media.Animation;
 using System.ComponentModel;
 using System.Threading.Tasks;
 using System.Windows.Markup;
 using System.Windows.Shapes;
-using OpenSilver.Internal.Media;
-using OpenSilver.Internal.Media.Animation;
 
 namespace System.Windows.Media
 {
@@ -79,9 +80,7 @@ namespace System.Windows.Media
         /// <inheritdoc />
         public override string ToString() => Color.ToString();
 
-        internal override ValueTask<string> GetDataStringAsync(UIElement parent) => new(ToHtmlString());
-
-        internal string ToHtmlString() => Color.ToHtmlString(Opacity);
+        internal override ValueTask<string> GetDataStringAsync(UIElement parent) => new(CSS.HexColor(this).ToString(9));
 
         internal Color GetColorWithOpacity()
         {
@@ -108,11 +107,9 @@ namespace System.Windows.Media
                 _brush = scb;
             }
 
-            public string GetBrush(Shape shape) => _brush.ToHtmlString();
+            public void Apply(Shape shape, string attribute) => shape.SetSvgAttribute(attribute, CSS.HexColor(_brush));
 
-            public void DestroyBrush(Shape shape) { }
-
-            public void RenderBrush(Shape shape) { }
+            public void Unapply(Shape shape, string attribute) => shape.RemoveSvgAttribute(attribute);
         }
 
         SolidColorBrush ICloneOnAnimation<SolidColorBrush>.Clone() => new SolidColorBrush(this);

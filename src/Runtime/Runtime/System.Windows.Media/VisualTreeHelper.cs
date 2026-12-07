@@ -311,7 +311,7 @@ public sealed class VisualTreeHelper
         {
             string[] ids = JsonSerializer.Deserialize<string[]>(
                 OpenSilver.Interop.ExecuteJavaScriptString(
-                    $"osjs.elementsFromPoint({intersectingPoint.X.ToInvariantString()}, {intersectingPoint.Y.ToInvariantString()})"));
+                    $"osjs.elementsFromPoint({intersectingPoint.X}, {intersectingPoint.Y})"));
 
             var hashset = new HashSet<UIElement>();
             foreach (string id in ids)

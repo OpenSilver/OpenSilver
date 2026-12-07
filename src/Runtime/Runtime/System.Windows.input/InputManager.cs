@@ -367,7 +367,7 @@ public sealed class InputManager : DispatcherObject
             }
 
             bool success = OpenSilver.Interop.ExecuteJavaScriptBoolean(
-                $"osjs.inputManager.setCursor('{cursor?.ToHtmlString() ?? string.Empty}', {(forceCursor ? "true" : "false")})");
+                $"osjs.inputManager.setCursor('{cursor?.ToHtmlString() ?? string.Empty}', {forceCursor})");
 
             if (success)
             {

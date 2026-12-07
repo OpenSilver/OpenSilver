@@ -14,7 +14,6 @@
 using CSHTML5.Internal;
 using OpenSilver.Internal;
 using System.Collections.Generic;
-using System.Linq;
 using System.Windows.Media;
 
 namespace System.Windows.Shapes;
@@ -200,9 +199,7 @@ public sealed class Polygon : Shape
             return;
         }
 
-        SetSvgAttribute("points",
-            string.Join(" ",
-                points.InternalItems.Select(static p => $"{Math.Round(p.X, 2).ToInvariantString()},{Math.Round(p.Y, 2).ToInvariantString()}")));
+        SetSvgAttribute("points", SvgPoints(points));
     }
 
     internal sealed override string SvgTagName => "polygon";

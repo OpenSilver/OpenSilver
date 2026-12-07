@@ -25,6 +25,7 @@ using OpenSilver.Internal;
 using OpenSilver.Internal.Controls;
 using HtmlPresenter = CSHTML5.Native.Html.Controls.HtmlPresenter;
 using OpenSilver;
+using System.Globalization;
 
 namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure to change the dynamic call from the Simulator as well.
 {
@@ -145,8 +146,7 @@ namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure
         {
             string uid = NewId();
 
-            OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.createVisual('{tagName}', '{uid}', '{parent.Uid}', {index.ToInvariantString()})");
+            OpenSilver.Interop.ExecuteJavaScriptVoidAsync($"osjs.createVisual('{tagName}', '{uid}', '{parent.Uid}', {index})");
 
             AddToGlobalStore(uid, uie);
 
@@ -399,7 +399,7 @@ namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure
             string contentId = NewId();
 
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.htmlPresenter.createView('{id}','{contentId}','{parent.Uid}',{(htmlPresenter.UseShadowDom ? "true" : "false")})");
+                $"osjs.htmlPresenter.createView('{id}','{contentId}','{parent.Uid}',{htmlPresenter.UseShadowDom})");
 
             AddToGlobalStore(id, htmlPresenter);
 
@@ -517,6 +517,7 @@ namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure
             return StringBuilderCache.GetStringAndRelease(sb);
         }
 
+        [EditorBrowsable(EditorBrowsableState.Never)]
         public static string ConvertToStringToUseInJavaScriptCode(object obj)
         {
             ArgumentNullException.ThrowIfNull(obj);
@@ -535,7 +536,7 @@ namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure
             }
             else if (obj is IFormattable formattable)
             {
-                return formattable.ToInvariantString();
+                return formattable.ToString(null, CultureInfo.InvariantCulture);
             }
             else
             {
@@ -549,37 +550,31 @@ namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure
 
             while (!IsNullOrUndefined(domElementRef))
             {
-                string sElement = OpenSilver.Interop.GetVariableStringForJS(domElementRef);
                 // Walk up the DOM tree until we find a DOM element that has a corresponding CSharp object:
 
                 // Check if element exists in the DOM Tree; strangely, sometimes it doesn't
-                if (bool.Parse(OpenSilver.Interop.ExecuteJavaScript("$0 == null", domElementRef).ToString()))
+                if (OpenSilver.Interop.ExecuteJavaScriptBoolean($"{domElementRef} == null"))
                     break;
 
                 // In the Simulator, we get the CSharp object associated to a DOM element by searching for the DOM element ID in the "INTERNAL_idsToUIElements" dictionary.
 
-                using (var jsId = OpenSilver.Interop.ExecuteJavaScript($"{sElement}.id"))
+                var id = OpenSilver.Interop.ExecuteJavaScriptString($"{domElementRef}.id");
+
+                if (!string.IsNullOrEmpty(id) && _store.TryGetValue(id, out var elemWeakRef))
                 {
-                    if (!IsNullOrUndefined(jsId))
+                    if (elemWeakRef.TryGetTarget(out var uie))
                     {
-                        string id = Convert.ToString(jsId);
-                        if (_store.TryGetValue(id, out var elemWeakRef))
-                        {
-                            if (elemWeakRef.TryGetTarget(out var uie))
-                            {
-                                result = uie;
-                            }
-                            else
-                            {
-                                _store.Remove(id);
-                            }
-                            break;
-                        }
+                        result = uie;
                     }
+                    else
+                    {
+                        _store.Remove(id);
+                    }
+                    break;
                 }
 
                 // Move to the parent:
-                domElementRef = OpenSilver.Interop.ExecuteJavaScript($"{sElement}.parentNode");
+                domElementRef = OpenSilver.Interop.ExecuteJavaScript($"{domElementRef}.parentNode");
             }
 
             return result;
@@ -593,10 +588,10 @@ namespace CSHTML5.Internal // IMPORTANT: if you change this namespace, make sure
 
         internal static void ArrangeNative(string htmlId, Vector offset, Size size)
         {
-            string left = Math.Round(offset.X, 2).ToInvariantString();
-            string top = Math.Round(offset.Y, 2).ToInvariantString();
-            string width = Math.Round(size.Width, 2).ToInvariantString();
-            string height = Math.Round(size.Height, 2).ToInvariantString();
+            double left = Math.Round(offset.X, 2);
+            double top = Math.Round(offset.Y, 2);
+            double width = Math.Round(size.Width, 2);
+            double height = Math.Round(size.Height, 2);
 
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync($"osjs.arrange('{htmlId}',{left},{top},{width},{height})");
         }

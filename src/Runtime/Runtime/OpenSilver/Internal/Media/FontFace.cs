@@ -38,9 +38,8 @@ internal sealed class FontFace
                 var rootDiv = Application.Current?.GetRootDiv();
                 if (rootDiv is not null)
                 {
-                    string sDiv = Interop.GetVariableStringForJS(rootDiv);
                     _defaultCssFontFamily = Interop.ExecuteJavaScriptString(
-                        $"window.getComputedStyle({sDiv}).getPropertyValue('font-family')");
+                        $"window.getComputedStyle({rootDiv}).getPropertyValue('font-family')");
                 }
             }
 
@@ -92,10 +91,8 @@ internal sealed class FontFace
 
             var loadCallback = JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback<bool>(OnFontLoaded);
 
-            string uriEscaped = Interop.GetVariableStringForJS(CssFontUrl);
-            string sCallback = Interop.GetVariableStringForJS(loadCallback);
             Interop.ExecuteJavaScriptVoid(
-                $"osjs.loadFont('{CssFontName}', 'url({uriEscaped})', {sCallback})");
+                $"osjs.loadFont('{CssFontName}', 'url(\"{JS.Escape(CssFontUrl)}\")', {loadCallback})");
         }
 
         return await _loadOperation.Task;

@@ -13,7 +13,7 @@
 \*====================================================================================*/
 
 
-using System;
+using OpenSilver.Internal;
 using System.Windows.Input;
 
 namespace System.Windows
@@ -121,11 +121,11 @@ namespace System.Windows
                 bool isOK = true;
                 if (button == MessageBoxButton.OK)
                 {
-                    OpenSilver.Interop.ExecuteJavaScriptVoid($"alert({OpenSilver.Interop.GetVariableStringForJS(messageIncludingTitleIfAny)})");
+                    OpenSilver.Interop.ExecuteJavaScriptVoid($"alert(\"{JS.Escape(messageIncludingTitleIfAny)}\")");
                 }
                 else if (button == MessageBoxButton.OKCancel)
                 {
-                    isOK = OpenSilver.Interop.ExecuteJavaScriptBoolean($"confirm({OpenSilver.Interop.GetVariableStringForJS(messageIncludingTitleIfAny)})");
+                    isOK = OpenSilver.Interop.ExecuteJavaScriptBoolean($"confirm(\"{JS.Escape(messageIncludingTitleIfAny)}\")");
                 }
                 else
                 {

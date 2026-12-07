@@ -89,8 +89,8 @@ internal static class WindowTaskbar
         item.Arrange(new Rect(new Point(), item.DesiredSize));
         item.UpdateLayout();
 
-        item.OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, $"{item.DesiredSize.Width.ToInvariantString()}px");
-        item.OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, $"{item.DesiredSize.Height.ToInvariantString()}px");
+        item.OuterDiv.SetCssStyleProperty(CssPropertyNames.Width, $"{item.DesiredSize.Width}px");
+        item.OuterDiv.SetCssStyleProperty(CssPropertyNames.Height, $"{item.DesiredSize.Height}px");
 
         _items[window] = item;
         UpdateVisibility();

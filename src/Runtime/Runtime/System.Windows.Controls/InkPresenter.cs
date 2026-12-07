@@ -53,8 +53,8 @@ namespace System.Windows.Controls
             // 2 - increase the actual size of our canvas
             // 3 - ensure all drawing operations are scaled
             // 4 - scale everything down using CSS
-            string width = Math.Ceiling(renderSize.Width).ToInvariantString();
-            string height = Math.Ceiling(renderSize.Height).ToInvariantString();
+            double width = Math.Ceiling(renderSize.Width);
+            double height = Math.Ceiling(renderSize.Height);
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                 $$"""
                 (function() {
@@ -159,46 +159,47 @@ namespace System.Windows.Controls
                 return;
             }
 
-            string js;
-
             StylusPoint firstPoint = points[0];
             DrawingAttributes drawingAttributes = stroke.DrawingAttributes;
 
+            using var scope = OpenSilver.Interop.CreateAsyncJSScope();
+
             if (points.InternalCount == 1)
             {
-                js = $$"""
+                scope.Writer.Write(
+                    $$"""
                      (function() {
                        const cvs = document.getElementById('{{_canvasDom.Uid}}');
                        if (!cvs) return;
                        const ctx = cvs.getContext('2d');
                        ctx.beginPath();
-                       ctx.fillStyle = '{{drawingAttributes.Color.ToHtmlString(1)}}';
-                       ctx.arc({{firstPoint.X.ToInvariantString()}}, {{firstPoint.Y.ToInvariantString()}}, {{drawingAttributes.Width.ToInvariantString()}} / 2, 0, 2 * Math.PI);
+                       ctx.fillStyle = '{{CSS.HexColor(drawingAttributes.Color)}}';
+                       ctx.arc({{firstPoint.X}}, {{firstPoint.Y}}, {{drawingAttributes.Width}} / 2, 0, 2 * Math.PI);
                        ctx.fill();
                      })()
-                     """;
+                     """);
             }
             else
             {
-                var sb = StringBuilderCache.Acquire();
-
-                sb.Append($"(function() {{ const cvs = document.getElementById('{_canvasDom.Uid}'); if (!cvs) return; const ctx = cvs.getContext('2d');");
-                sb.Append($"ctx.strokeStyle = '{drawingAttributes.Color.ToHtmlString(1)}';");
-                sb.Append($"ctx.lineWidth = '{drawingAttributes.Width.ToInvariantString()}';");
-                sb.Append("ctx.beginPath();");
-                sb.Append($"ctx.moveTo({firstPoint.X.ToInvariantString()}, {firstPoint.Y.ToInvariantString()});");
+                scope.Writer.Write(
+                    $$"""
+                    (function() {
+                      const cvs = document.getElementById('{{_canvasDom.Uid}}');
+                      if (!cvs) return;
+                      const ctx = cvs.getContext('2d');
+                      ctx.strokeStyle = '{{CSS.HexColor(drawingAttributes.Color)}}';
+                      ctx.lineWidth = '{{drawingAttributes.Width}}';
+                      ctx.beginPath();
+                      ctx.moveTo({{firstPoint.X}}, {{firstPoint.Y}});
+                    """);
 
                 for (int i = 1; i < points.InternalCount; i++)
                 {
-                    sb.AppendLine($"ctx.lineTo({points[i].X.ToInvariantString()}, {points[i].Y.ToInvariantString()});");
+                    scope.Writer.Write($"  ctx.lineTo({points[i].X}, {points[i].Y});");
                 }
 
-                sb.AppendLine($"ctx.stroke(); }})()");
-
-                js = StringBuilderCache.GetStringAndRelease(sb);
+                scope.Writer.Write("ctx.stroke(); })()");
             }
-
-            OpenSilver.Interop.ExecuteJavaScriptVoidAsync(js);
         }
 
 
@@ -282,11 +283,11 @@ namespace System.Windows.Controls
                   const cvs = document.getElementById('{{_canvasDom.Uid}}');
                   if (!cvs) return;
                   const ctx = cvs.getContext('2d');
-                  ctx.strokeStyle = '{{_currentStroke.DrawingAttributes.Color.ToHtmlString(1)}}';
-                  ctx.lineWidth = '{{_currentStroke.DrawingAttributes.Width.ToInvariantString()}}';
+                  ctx.strokeStyle = '{{CSS.HexColor(_currentStroke.DrawingAttributes.Color)}}';
+                  ctx.lineWidth = '{{_currentStroke.DrawingAttributes.Width}}';
                   ctx.beginPath();
-                  ctx.moveTo({{_lastPos.X.ToInvariantString()}}, {{_lastPos.Y.ToInvariantString()}});
-                  ctx.lineTo({{_mousePos.X.ToInvariantString()}}, {{_mousePos.Y.ToInvariantString()}});
+                  ctx.moveTo({{_lastPos.X}}, {{_lastPos.Y}});
+                  ctx.lineTo({{_mousePos.X}}, {{_mousePos.Y}});
                   ctx.stroke();
                 })()
                 """);

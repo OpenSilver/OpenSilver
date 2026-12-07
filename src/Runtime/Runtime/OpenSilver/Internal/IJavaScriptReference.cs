@@ -11,10 +11,14 @@
 *
 \*====================================================================================*/
 
-namespace OpenSilver.Internal
+namespace OpenSilver.Internal;
+
+/// <summary>
+/// Marks an <see cref="IJavaScriptFormattable"/> that refers to an existing JavaScript object
+/// (DOM element, callback, interop reference...). When passed as an interop argument, its
+/// JavaScript expression is inserted into the generated code, so the script receives the
+/// object itself rather than a string.
+/// </summary>
+internal interface IJavaScriptReference : IJavaScriptFormattable
 {
-    internal interface IJavaScriptConvertible
-    {
-        string ToJavaScriptString();
-    }
 }

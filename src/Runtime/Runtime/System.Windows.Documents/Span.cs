@@ -12,10 +12,10 @@
 \*====================================================================================*/
 
 using CSHTML5.Internal;
+using OpenSilver.Buffers;
 using OpenSilver.Internal.Documents;
 using System.Diagnostics;
 using System.Linq;
-using System.Text;
 using System.Windows.Markup;
 using System.Windows.Media;
 
@@ -88,14 +88,14 @@ public class Span : Inline
 
     internal sealed override ITextContainer OnCreateTextContainer() => new TextContainerSpan(this);
 
-    internal sealed override void AppendHtml(StringBuilder builder)
+    internal sealed override void WriteHtml(JSBufferWriter writer)
     {
-        builder.Append($"<{TagName} class=\"opensilver-inline\">");
+        writer.Write($"<{TagName} class=\"opensilver-inline\">");
         foreach (Inline inline in Inlines.InternalItems)
         {
-            inline.AppendHtml(builder);
+            inline.WriteHtml(writer);
         }
-        builder.Append($"</{TagName}>");
+        writer.Write($"</{TagName}>");
     }
 
     private sealed class TextContainerSpan : ITextContainer

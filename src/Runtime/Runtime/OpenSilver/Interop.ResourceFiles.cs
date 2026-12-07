@@ -11,12 +11,12 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Internal;
+using OpenSilver.Internal;
 using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
-using CSHTML5;
-using CSHTML5.Internal;
 
 namespace OpenSilver;
 
@@ -190,8 +190,8 @@ public static partial class Interop
 
     private sealed class WebResourcesManager
     {
-        private readonly Dictionary<string, List<(Action, Action)>> _pendingJSFile = new();
-        private readonly HashSet<string> _loadedFiles = new();
+        private readonly Dictionary<string, List<(Action, Action)>> _pendingJSFile = [];
+        private readonly HashSet<string> _loadedFiles = [];
 
         public void LoadJavaScriptFile(string url, string callerAssemblyName, Action onSuccess, Action onError = null)
         {
@@ -207,47 +207,22 @@ public static partial class Interop
             else
             {
                 _pendingJSFile.Add(html5Path, new List<(Action, Action)> { (onSuccess, onError) });
-                string sSuccessAction = GetVariableStringForJS((Action<object>)LoadJavaScriptFileSuccess);
-                string sFailureAction = GetVariableStringForJS((Action<object>)LoadJavaScriptFileFailure);
+
+                var jsCallbacks = new LoadJavaScriptFileCallbacks(this, html5Path);
+
                 ExecuteJavaScriptVoid(
                     $$"""
                     (function() {
-                        var filePath = {{GetVariableStringForJS(html5Path)}};
-                        var script = document.createElement('script');
+                        const filePath = "{{JS.Escape(html5Path)}}";
+                        const script = document.createElement('script');
                         script.type = 'text/javascript';
                         script.src = filePath;
-                        script.onload = function () { {{sSuccessAction}}(filePath) };
-                        script.onerror = function () { {{sFailureAction}}(filePath) };
+                        script.onload = function () { {{jsCallbacks.OnSuccess}}(filePath) };
+                        script.onerror = function () { {{jsCallbacks.OnFailure}}(filePath) };
                         document.head.appendChild(script);
                     })()
                     """);
             }
-        }
-
-        private void LoadJavaScriptFileSuccess(object jsArgument)
-        {
-            // using an Interop call instead of jsArgument.ToString because it causes errors in OpenSilver.
-            string loadedFileName = ExecuteJavaScriptString(GetVariableStringForJS(jsArgument));
-
-            foreach ((Action onSuccess, _) in _pendingJSFile[loadedFileName])
-            {
-                onSuccess?.Invoke();
-            }
-
-            _loadedFiles.Add(loadedFileName);
-            _pendingJSFile.Remove(loadedFileName);
-        }
-
-        private void LoadJavaScriptFileFailure(object jsArgument)
-        {
-            // using an Interop call instead of jsArgument.ToString because it causes errors in OpenSilver.
-            string loadedFileName = ExecuteJavaScriptString(GetVariableStringForJS(jsArgument));
-
-            foreach ((_, Action onError) in _pendingJSFile[loadedFileName])
-            {
-                onError?.Invoke();
-            }
-            _pendingJSFile.Remove(loadedFileName);
         }
 
         internal void LoadJavaScriptFiles(List<string> urls, string callerAssemblyName, Action onCompleted, Action onError = null)
@@ -270,26 +245,20 @@ public static partial class Interop
         internal void LoadCssFile(string url, Action callback)
         {
             string html5Path = INTERNAL_UriHelper.ConvertToHtml5Path(url);
+            var jsCallback = JavaScriptCallbackHelper.CreateSelfDisposedJavaScriptCallback(callback);
 
-            string sHtml5Path = GetVariableStringForJS(html5Path);
-            string sCallback = GetVariableStringForJS(callback);
             ExecuteJavaScriptVoid(
-$@"// Add the link tag to the head
-var head = document.getElementsByTagName('head')[0];
-var link = document.createElement('link');
-link.rel  = 'stylesheet';
-link.type = 'text/css';
-link.href = {sHtml5Path};
-link.media = 'all';
-
-// Fire the loading
-head.appendChild(link);
-
-// Some browsers do not support the 'onload' event of the 'link' element,
-// therefore we use the 'onerror' event of the 'img' tag instead, which is always triggered:
-var img = document.createElement('img');
-img.onerror = {sCallback};
-img.src = {sHtml5Path};");
+                $$"""
+                (function() {
+                    const link = document.createElement('link');
+                    link.rel = 'stylesheet';
+                    link.type = 'text/css';
+                    link.media = 'all';
+                    link.onload = link.onerror = {{jsCallback}};
+                    link.href = "{{JS.Escape(html5Path)}}";
+                    document.head.appendChild(link);
+                })()
+                """);
         }
 
         internal void LoadCssFiles(List<string> urls, Action onCompleted)
@@ -312,6 +281,58 @@ img.src = {sHtml5Path};");
         {
             _pendingJSFile.Clear();
             _loadedFiles.Clear();
+        }
+
+        private sealed class LoadJavaScriptFileCallbacks
+        {
+            private readonly WebResourcesManager _manager;
+            private readonly string _fileName;
+
+            public LoadJavaScriptFileCallbacks(WebResourcesManager manager, string fileName)
+            {
+                _manager = manager;
+                _fileName = fileName;
+                OnSuccess = JavaScriptCallback.Create(LoadJavaScriptFileSuccess);
+                OnFailure = JavaScriptCallback.Create(LoadJavaScriptFileFailure);
+            }
+
+            public JavaScriptCallback OnSuccess { get; }
+
+            public JavaScriptCallback OnFailure { get; }
+
+            private void LoadJavaScriptFileSuccess()
+            {
+                ReleaseCallbacks();
+
+                _manager._loadedFiles.Add(_fileName);
+
+                if (_manager._pendingJSFile.Remove(_fileName, out List<(Action, Action)> actions))
+                {
+                    foreach ((Action onSuccess, _) in actions)
+                    {
+                        onSuccess?.Invoke();
+                    }
+                }
+            }
+
+            private void LoadJavaScriptFileFailure()
+            {
+                ReleaseCallbacks();
+
+                if (_manager._pendingJSFile.Remove(_fileName, out List<(Action, Action)> actions))
+                {
+                    foreach ((_, Action onError) in actions)
+                    {
+                        onError?.Invoke();
+                    }
+                }
+            }
+
+            private void ReleaseCallbacks()
+            {
+                OnSuccess.Dispose();
+                OnFailure.Dispose();
+            }
         }
     }
 }

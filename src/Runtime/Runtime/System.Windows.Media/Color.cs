@@ -11,9 +11,9 @@
 *  
 \*====================================================================================*/
 
+using OpenSilver.Internal;
 using System.ComponentModel;
 using System.Text;
-using OpenSilver.Internal;
 
 namespace System.Windows.Media
 {
@@ -510,17 +510,6 @@ namespace System.Windows.Media
         {
             get => SRgbToScRgb(sRgbColor.b);
             set => sRgbColor.b = ScRgbTosRgb(value);
-        }
-
-        internal string ToHtmlString(double opacity)
-        {
-            if (opacity >= 1.0 && A == 0xff)
-            {
-                return $"rgb({R.ToInvariantString()},{G.ToInvariantString()},{B.ToInvariantString()})";
-            }
-
-            double alpha = Math.Round(Math.Max(0.0, Math.Min(1.0, opacity)) * A / 255.0, 2);
-            return $"rgba({R.ToInvariantString()},{G.ToInvariantString()},{B.ToInvariantString()},{alpha.ToInvariantString()})";
         }
 
         internal static Color Parse(string color)

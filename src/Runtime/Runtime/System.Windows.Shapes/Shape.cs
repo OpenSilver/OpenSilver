@@ -13,11 +13,11 @@
 
 using CSHTML5.Internal;
 using OpenSilver;
+using OpenSilver.Buffers;
 using OpenSilver.Internal;
 using OpenSilver.Internal.Media;
 using System.Diagnostics;
 using System.Globalization;
-using System.Linq;
 using System.Text.Json;
 using System.Windows.Media;
 
@@ -116,11 +116,8 @@ namespace System.Windows.Shapes
         {
             var shape = (Shape)d;
 
-            if (shape._weakFillChangedEventToken != null)
-            {
-                shape._weakFillChangedEventToken.Dispose();
-                shape._weakFillChangedEventToken = null;
-            }
+            shape._weakFillChangedEventToken?.Dispose();
+            shape._weakFillChangedEventToken = null;
 
             if (e.NewValue is Brush newBrush && !newBrush.IsSealed)
             {
@@ -139,25 +136,20 @@ namespace System.Windows.Shapes
             {
                 if (_fillBrush is ISvgBrush svgBrush)
                 {
-                    svgBrush.RenderBrush(this);
-                    SetSvgAttribute("fill", svgBrush.GetBrush(this));
+                    svgBrush.Apply(this, "fill");
                 }
             }
         }
 
         private static void SetFill(Shape shape, Brush fill)
         {
-            if (shape._fillBrush is not null)
-            {
-                shape._fillBrush.DestroyBrush(shape);
-                shape._fillBrush = null;
-                shape.RemoveSvgAttribute("fill");
-            }
+            shape._fillBrush?.Unapply(shape, "fill");
+            shape._fillBrush = null;
 
             if (fill is Brush brush && brush.GetSvgElement(shape) is ISvgBrush svgBrush)
             {
                 shape._fillBrush = svgBrush;
-                shape.SetSvgAttribute("fill", svgBrush.GetBrush(shape));
+                svgBrush.Apply(shape, "fill");
             }
         }
 
@@ -218,11 +210,8 @@ namespace System.Windows.Shapes
         {
             var shape = (Shape)d;
 
-            if (shape._weakStrokeChangedEventToken != null)
-            {
-                shape._weakStrokeChangedEventToken.Dispose();
-                shape._weakStrokeChangedEventToken = null;
-            }
+            shape._weakStrokeChangedEventToken?.Dispose();
+            shape._weakStrokeChangedEventToken = null;
 
             if (e.NewValue is Brush newBrush && !newBrush.IsSealed)
             {
@@ -241,25 +230,20 @@ namespace System.Windows.Shapes
             {
                 if (_strokeBrush is ISvgBrush svgBrush)
                 {
-                    svgBrush.RenderBrush(this);
-                    SetSvgAttribute("stroke", svgBrush.GetBrush(this));
+                    svgBrush.Apply(this, "stroke");
                 }
             }
         }
 
         private static void SetStroke(Shape shape, Brush stroke)
         {
-            if (shape._strokeBrush is not null)
-            {
-                shape._strokeBrush.DestroyBrush(shape);
-                shape._strokeBrush = null;
-                shape.RemoveSvgAttribute("stroke");
-            }
+            shape._strokeBrush?.Unapply(shape, "stroke");
+            shape._strokeBrush = null;
 
             if (stroke is Brush brush && brush.GetSvgElement(shape) is ISvgBrush svgBrush)
             {
                 shape._strokeBrush = svgBrush;
-                shape.SetSvgAttribute("stroke", svgBrush.GetBrush(shape));
+                svgBrush.Apply(shape, "stroke");
             }
         }
 
@@ -281,18 +265,35 @@ namespace System.Windows.Shapes
                     MethodToUpdateDom2 = static (d, oldValue, newValue) =>
                     {
                         Shape shape = (Shape)d;
-                        if (newValue is DoubleCollection dashArray)
-                        {
-                            shape.SetSvgAttribute(
-                                "stroke-dasharray",
-                                string.Join(",", dashArray.InternalItems.Select(d => Math.Round(d, 2).ToInvariantString())));
-                        }
-                        else
+                        DoubleCollection dashArray = (DoubleCollection)newValue;
+
+                        if (dashArray is null || dashArray.InternalCount == 0)
                         {
                             shape.RemoveSvgAttribute("stroke-dasharray");
+                            return;
                         }
+
+                        shape.SetSvgAttribute("stroke-dasharray", new JSFormattable<DoubleCollection>(dashArray, WriteSvgDashArray));
                     },
                 });
+
+        private static void WriteSvgDashArray(DoubleCollection dashArray, JSBufferWriter writer)
+        {
+            Debug.Assert(dashArray is not null && dashArray.Count > 0);
+
+            bool addSeparator = false;
+
+            foreach (double value in dashArray.InternalItems)
+            {
+                if (addSeparator)
+                {
+                    writer.Write(",");
+                }
+
+                writer.WriteSpanFormattable(Math.Round(value, 2));
+                addSeparator = true;
+            }
+        }
 
         /// <summary>
         /// Gets or sets a collection of <see cref="double"/> values that indicate the pattern of
@@ -366,7 +367,7 @@ namespace System.Windows.Shapes
                     {
                         Shape shape = (Shape)d;
                         double offset = (double)newValue;
-                        shape.SetSvgAttribute("stroke-dashoffset", Math.Round(offset, 2).ToInvariantString());
+                        shape.SetSvgAttribute("stroke-dashoffset", Math.Round(offset, 2));
                     },
                 });
 
@@ -532,7 +533,7 @@ namespace System.Windows.Shapes
                     {
                         Shape shape = (Shape)d;
                         double limit = (double)newValue;
-                        shape.SetSvgAttribute("stroke-miterlimit", Math.Round(limit, 2).ToInvariantString());
+                        shape.SetSvgAttribute("stroke-miterlimit", Math.Round(limit, 2));
                     },
                 });
 
@@ -565,7 +566,7 @@ namespace System.Windows.Shapes
                     {
                         Shape shape = (Shape)d;
                         double thickness = GetComputedStrokeThickess((double)newValue);
-                        shape.SetSvgAttribute("stroke-width", Math.Round(thickness, 2).ToInvariantString());
+                        shape.SetSvgAttribute("stroke-width", Math.Round(thickness, 2));
                     },
                 });
 
@@ -651,11 +652,11 @@ namespace System.Windows.Shapes
 
             if (StretchMatrix.HasValue)
             {
-                SetSvgAttribute("transform", MatrixTransform.MatrixToHtmlString(StretchMatrix.Value));
+                SvgElement.SetAttribute("transform", CSS.Matrix(StretchMatrix.Value));
             }
             else
             {
-                RemoveSvgAttribute("transform");
+                SvgElement.RemoveAttribute("transform");
             }
 
             return newSize;
@@ -680,7 +681,8 @@ namespace System.Windows.Shapes
         {
             if (UseDefaultRendering && DefiningGeometry is Geometry geometry)
             {
-                SetSvgAttribute("d", geometry.ToPathData(CultureInfo.InvariantCulture));
+                using var context = geometry.ToStringStreamContext(CultureInfo.InvariantCulture);
+                SetSvgAttribute("d", context.GetChars());
                 SetFillRuleAttribute(geometry.GetFillRule());
             }
         }
@@ -844,6 +846,24 @@ namespace System.Windows.Shapes
             SvgElement.SetAttribute(attribute, value);
         }
 
+        internal void SetSvgAttribute(string attribute, ReadOnlySpan<char> value)
+        {
+            Debug.Assert(SvgElement.IsConnected);
+            SvgElement.SetAttribute(attribute, value);
+        }
+
+        internal void SetSvgAttribute(string attribute, double value)
+        {
+            Debug.Assert(SvgElement.IsConnected);
+            SvgElement.SetAttribute(attribute, value);
+        }
+
+        internal void SetSvgAttribute<TState>(string attribute, JSFormattable<TState> value)
+        {
+            Debug.Assert(SvgElement.IsConnected);
+            SvgElement.SetAttribute(attribute, value);
+        }
+
         internal void RemoveSvgAttribute(string attribute)
         {
             Debug.Assert(SvgElement.IsConnected);
@@ -859,6 +879,26 @@ namespace System.Windows.Shapes
             };
 
             SetSvgAttribute("fill-rule", value);
+        }
+
+        private protected static JSFormattable<PointCollection> SvgPoints(PointCollection points) => new(points, WriteSvgPoints);
+
+        private static void WriteSvgPoints(PointCollection points, JSBufferWriter writer)
+        {
+            Debug.Assert(points is not null && points.Count > 0);
+
+            bool addSeparator = false;
+
+            foreach (Point point in points.InternalItems)
+            {
+                if (addSeparator)
+                {
+                    writer.Write(" ");
+                }
+
+                writer.Write($"{Math.Round(point.X, 2)},{Math.Round(point.Y, 2)}");
+                addSeparator = true;
+            }
         }
 
         internal static Rect GetBBox(HtmlElementReference svgElement)

@@ -309,9 +309,8 @@ namespace System.Windows.Controls
         {
             if (_mediaElement.IsConnected)
             {
-                string sType = OpenSilver.Interop.GetVariableStringForJS(type);
                 string canPlay = OpenSilver.Interop.ExecuteJavaScriptString(
-                    $"osjs.mediaElement.canPlayType('{_mediaElement.Uid}', {sType})");
+                    $"osjs.mediaElement.canPlayType('{_mediaElement.Uid}', \"{JS.Escape(type)}\")");
                 return ToMediaCanPlayResponse(canPlay);
             }
 
@@ -443,7 +442,7 @@ namespace System.Windows.Controls
 
             if (_mediaElement.IsConnected && !string.IsNullOrEmpty(absoluteURI))
             {
-                _mediaElement.SetAttribute("src", INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(absoluteURI));
+                _mediaElement.SetAttribute("src", JS.Escape(absoluteURI));
             }
         }
 
@@ -452,19 +451,16 @@ namespace System.Windows.Controls
             var mediaElement = INTERNAL_HtmlDomManager.AppendDomElement(tagName, parent, this);
 
             _mediaOpenedCallback = JavaScriptCallback.Create(OnMediaOpened);
-            string mediaOpenedCallback = OpenSilver.Interop.GetVariableStringForJS(_mediaOpenedCallback);
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.addListener('{mediaElement.Uid}', 'loadedmetadata', function (e) {{ {mediaOpenedCallback}(); }})");
+                $"osjs.addListener('{mediaElement.Uid}', 'loadedmetadata', function (e) {{ {_mediaOpenedCallback}(); }})");
 
             _mediaEndedCallback = JavaScriptCallback.Create(OnMediaEnded);
-            string mediaEndedCallback = OpenSilver.Interop.GetVariableStringForJS(_mediaEndedCallback);
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.addListener('{mediaElement.Uid}', 'ended', function (e) {{ {mediaEndedCallback}(); }})");
+                $"osjs.addListener('{mediaElement.Uid}', 'ended', function (e) {{ {_mediaEndedCallback}(); }})");
 
             _mediaFailedCallback = JavaScriptCallback.Create(OnMediaFailed);
-            string mediaFailedCallback = OpenSilver.Interop.GetVariableStringForJS(_mediaFailedCallback);
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.addListener('{mediaElement.Uid}', 'error', function (e) {{ {mediaFailedCallback}(); }})");
+                $"osjs.addListener('{mediaElement.Uid}', 'error', function (e) {{ {_mediaFailedCallback}(); }})");
 
             return mediaElement;
         }

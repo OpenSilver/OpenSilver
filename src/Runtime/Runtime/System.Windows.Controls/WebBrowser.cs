@@ -11,11 +11,10 @@
 *  
 \*====================================================================================*/
 
-using System.Windows.Navigation;
-using CSHTML5;
 using CSHTML5.Internal;
 using OpenSilver;
 using OpenSilver.Internal;
+using System.Windows.Navigation;
 
 namespace System.Windows.Controls
 {
@@ -48,20 +47,19 @@ namespace System.Windows.Controls
             _iFrame.SetCssStyleProperty(CssPropertyNames.Border, "none");
 
             DisposeJsCallbacks();
-            _jsCallbackOnIframeLoaded = JavaScriptCallback.Create(OnIframeLoad);
-            var sLoadedCallback = OpenSilver.Interop.GetVariableStringForJS(_jsCallbackOnIframeLoaded);
 
+            _jsCallbackOnIframeLoaded = JavaScriptCallback.Create(OnIframeLoad);
             OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.addListener('{_iFrame.Uid}', 'load', function (e) {{ {sLoadedCallback}(); }})");
+                $"osjs.addListener('{_iFrame.Uid}', 'load', function (e) {{ {_jsCallbackOnIframeLoaded}(); }})");
 
             var source = this.SourceUri;
             if (source != null && !string.IsNullOrEmpty(source.OriginalString))
             {
-                _iFrame.SetProperty("src", INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(source.OriginalString));
+                _iFrame.SetProperty("src", JS.Escape(source.OriginalString));
             }
             else if (_htmlString != null)
             {
-                _iFrame.SetProperty("srcdoc", INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(_htmlString));
+                _iFrame.SetProperty("srcdoc", JS.Escape(_htmlString));
             }
             else
             {
@@ -100,7 +98,7 @@ namespace System.Windows.Controls
                         if (source != null && !string.IsNullOrEmpty(source.OriginalString))
                         {
                             string uri = INTERNAL_UriHelper.ConvertToHtml5Path(source.OriginalString, null);
-                            webView._iFrame.SetAttribute("src", INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(uri));
+                            webView._iFrame.SetAttribute("src", JS.Escape(uri));
                         }
                         else
                         {
@@ -133,7 +131,7 @@ namespace System.Windows.Controls
             {
                 if (_htmlString != null)
                 {
-                    _iFrame.SetProperty("srcdoc", INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(_htmlString));
+                    _iFrame.SetProperty("srcdoc", JS.Escape(_htmlString));
                 }
                 else
                 {

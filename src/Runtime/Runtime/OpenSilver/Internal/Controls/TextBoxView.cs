@@ -77,7 +77,7 @@ internal sealed class TextBoxView : TextViewBase
         if (INTERNAL_VisualTreeManager.IsElementInVisualTree(this) && OuterDiv.IsConnected)
         {
             Interop.ExecuteJavaScriptVoid(
-                $"osjs.setProp('{OuterDiv.Uid}','value',\"{INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(text)}\")");
+                $"osjs.setProp('{OuterDiv.Uid}','value',\"{JS.Escape(text)}\")");
 
             InvalidateMeasure();
         }
@@ -277,8 +277,7 @@ internal sealed class TextBoxView : TextViewBase
     {
         if (INTERNAL_VisualTreeManager.IsElementInVisualTree(this) && OuterDiv.IsConnected)
         {
-            Interop.ExecuteJavaScriptVoid(
-                $"osjs.textviewManager.setSelectionRange('{OuterDiv.Uid}', {start.ToInvariantString()}, {end.ToInvariantString()})");
+            Interop.ExecuteJavaScriptVoid($"osjs.textviewManager.setSelectionRange('{OuterDiv.Uid}', {start}, {end})");
         }
     }
 

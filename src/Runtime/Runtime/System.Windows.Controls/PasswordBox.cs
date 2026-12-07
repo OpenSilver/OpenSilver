@@ -12,6 +12,7 @@
 \*====================================================================================*/
 
 using OpenSilver;
+using OpenSilver.Internal;
 using OpenSilver.Internal.Controls;
 using System.Windows.Automation.Peers;
 using System.Windows.Data;
@@ -151,13 +152,20 @@ namespace System.Windows.Controls
                 {
                     MethodToUpdateDom2 = static (d, oldValue, newValue) =>
                     {
-                        ((PasswordBox)d).OuterDiv.SetCssStyleProperty(
-                            "--selection-bg-color",
-                            newValue switch
-                            {
-                                SolidColorBrush scb => scb.ToHtmlString(),
-                                _ => string.Empty,
-                            });
+                        const string SelectionBackgroundColorName = "--selection-bg-color";
+
+                        var pwd = (PasswordBox)d;
+
+                        switch (newValue)
+                        {
+                            case SolidColorBrush scb:
+                                pwd.OuterDiv.SetCssStyleProperty(SelectionBackgroundColorName, CSS.HexColor(scb));
+                                break;
+
+                            default:
+                                pwd.OuterDiv.SetCssStyleProperty(SelectionBackgroundColorName, string.Empty);
+                                break;
+                        }
                     },
                 });
 
@@ -183,13 +191,20 @@ namespace System.Windows.Controls
                 {
                     MethodToUpdateDom2 = static (d, oldValue, newValue) =>
                     {
-                        ((PasswordBox)d).OuterDiv.SetCssStyleProperty(
-                            "--selection-color",
-                            newValue switch
-                            {
-                                SolidColorBrush scb => scb.ToHtmlString(),
-                                _ => string.Empty,
-                            });
+                        const string SelectionColorName = "--selection-color";
+
+                        var pwd = (PasswordBox)d;
+
+                        switch (newValue)
+                        {
+                            case SolidColorBrush scb:
+                                pwd.OuterDiv.SetCssStyleProperty(SelectionColorName, CSS.HexColor(scb));
+                                break;
+
+                            default:
+                                pwd.OuterDiv.SetCssStyleProperty(SelectionColorName, string.Empty);
+                                break;
+                        }
                     },
                 });
 

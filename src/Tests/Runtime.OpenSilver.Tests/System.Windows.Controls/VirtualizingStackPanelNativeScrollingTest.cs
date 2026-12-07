@@ -401,7 +401,7 @@ public class VirtualizingStackPanelNativeScrollingTest
 
         string js = host.FlushJavaScript();
         double position = host.ContainerFromIndex(600).VisualOffset.Y;
-        StringAssert.Contains(js, $"osjs.nativeScroll.scrollTo('{host.PanelId}',0,{position.ToInvariantString()})");
+        StringAssert.Contains(js, $"osjs.nativeScroll.scrollTo('{host.PanelId}',0,{position.ToString(CultureInfo.InvariantCulture)})");
 
         // Scroll up into items whose size is estimated.
         for (int i = 1; i <= 40; i++)
@@ -514,7 +514,7 @@ public class VirtualizingStackPanelNativeScrollingTest
         host.UpdateLayout();
 
         Assert.AreEqual(ItemCount - 9, host.ScrollViewer.ExtentHeight);
-        StringAssert.Contains(host.FlushJavaScript(), $"osjs.nativeScroll.setExtent('{host.PanelId}',{host.Panel.ActualWidth.ToInvariantString()},{(ItemCount - 9) * ItemSize})");
+        StringAssert.Contains(host.FlushJavaScript(), $"osjs.nativeScroll.setExtent('{host.PanelId}',{host.Panel.ActualWidth.ToString(CultureInfo.InvariantCulture)},{(ItemCount - 9) * ItemSize})");
     }
 
     [TestMethod]

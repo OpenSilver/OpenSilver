@@ -44,14 +44,13 @@ public sealed class OpenFileDialog
         _id = _idGenerator.NewId();
         _callbacks = new OpenFileDialogCallbacks();
         Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.openFileDialog.createDialog('{_id.ToInvariantString()}', {Interop.GetVariableStringForJS(_callbacks.Change)}, {Interop.GetVariableStringForJS(_callbacks.ChangeComplete)}, {Interop.GetVariableStringForJS(_callbacks.Cancel)})");
+            $"osjs.openFileDialog.createDialog('{_id}', {_callbacks.Change}, {_callbacks.ChangeComplete}, {_callbacks.Cancel})");
     }
 
     ~OpenFileDialog()
     {
         _callbacks.Dispose();
-        Interop.ExecuteJavaScriptVoidAsync(
-            $"osjs.openFileDialog.deleteDialog('{_id.ToInvariantString()}')");
+        Interop.ExecuteJavaScriptVoidAsync($"osjs.openFileDialog.deleteDialog('{_id}')");
     }
 
     /// <summary>
@@ -69,8 +68,7 @@ public sealed class OpenFileDialog
             if (_multiselect == value) return;
 
             _multiselect = value;
-            Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.openFileDialog.setMultiple('{_id.ToInvariantString()}', {(value ? "true" : "false")})");
+            Interop.ExecuteJavaScriptVoidAsync($"osjs.openFileDialog.setMultiple('{_id}', {value})");
         }
     }
 
@@ -138,8 +136,7 @@ public sealed class OpenFileDialog
                 }
             }
 
-            Interop.ExecuteJavaScriptVoidAsync(
-                $"osjs.openFileDialog.setAccept('{_id.ToInvariantString()}', '{accept}')");
+            Interop.ExecuteJavaScriptVoidAsync($"osjs.openFileDialog.setAccept('{_id}', '{accept}')");
         }
     }
 
@@ -209,7 +206,7 @@ public sealed class OpenFileDialog
     /// </exception>
     public Task<bool?> ShowDialogAsync(Window owner)
     {
-        string message = Interop.ExecuteJavaScriptString($"osjs.openFileDialog.showDialog('{_id.ToInvariantString()}')");
+        string message = Interop.ExecuteJavaScriptString($"osjs.openFileDialog.showDialog('{_id}')");
 
         if (!string.IsNullOrEmpty(message))
         {

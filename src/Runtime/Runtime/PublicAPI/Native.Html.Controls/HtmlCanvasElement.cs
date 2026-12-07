@@ -11,13 +11,14 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Native.Html.Input;
+using CSHTML5.Types;
+using OpenSilver.Internal;
 using System;
-using System.Windows.Input;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
-using CSHTML5.Native.Html.Input;
-using OpenSilver.Internal;
 
 namespace CSHTML5.Native.Html.Controls
 {
@@ -76,11 +77,6 @@ namespace CSHTML5.Native.Html.Controls
         private double? _lineWidth;
         private double? _miterLimit;
 
-        // Cache colors as strings for js
-        private string _fillStyleStr;
-        private string _strokeStyleStr;
-        private string _shadowColorStr;
-
         /// <summary>
         /// Visibility status
         /// </summary>
@@ -105,7 +101,6 @@ namespace CSHTML5.Native.Html.Controls
             {
                 if (_fillColor == null)
                     _isStyleOverrided = true;
-                _fillStyleStr = value.ToHtmlString(1);
                 _fillColor = value;
             }
         }
@@ -120,7 +115,6 @@ namespace CSHTML5.Native.Html.Controls
             {
                 if (_strokeColor == null)
                     _isStyleOverrided = true;
-                _strokeStyleStr = value.ToHtmlString(1);
                 _strokeColor = value;
             }
         }
@@ -135,7 +129,6 @@ namespace CSHTML5.Native.Html.Controls
             {
                 if (_shadowColor == null)
                     _isStyleOverrided = true;
-                _shadowColorStr = value.ToHtmlString(1);
                 _shadowColor = value;
             }
         }
@@ -405,27 +398,27 @@ namespace CSHTML5.Native.Html.Controls
         {
             if (this._isStyleOverrided)
             {
-                string context2d = OpenSilver.Interop.GetVariableStringForJS(jsContext2d);
+                var context2d = (JSObjectRef)jsContext2d;
 
                 OpenSilver.Interop.ExecuteJavaScriptVoidAsync(
                     $"""
-                    {context2d}.fillStyle = '{(_fillColor != null ? _fillStyleStr : Style.fillColorStr)}';
-                    {context2d}.strokeStyle = '{(_strokeColor != null ? _strokeStyleStr : Style.strokeColorStr)}';
-                    {context2d}.shadowColor = '{(_shadowColor != null ? _shadowColorStr : Style.shadowColorStr)}';
-                    {context2d}.shadowBlur = {ShadowBlur.ToInvariantString()};
-                    {context2d}.shadowOffsetX = {ShadowOffsetX.ToInvariantString()};
-                    {context2d}.shadowOffsetY = {ShadowOffsetY.ToInvariantString()};
+                    {context2d}.fillStyle = '{CSS.HexColor(_fillColor ?? Style.FillColor)}';
+                    {context2d}.strokeStyle = '{CSS.HexColor(_strokeColor ?? Style.StrokeColor)}';
+                    {context2d}.shadowColor = '{CSS.HexColor(_shadowColor ?? Style.ShadowColor)}';
+                    {context2d}.shadowBlur = {ShadowBlur};
+                    {context2d}.shadowOffsetX = {ShadowOffsetX};
+                    {context2d}.shadowOffsetY = {ShadowOffsetY};
                     {context2d}.lineCap = '{ElementStyle.LineCapToHtmlString(LineCap)}';
                     {context2d}.lineJoin = '{ElementStyle.LineJoinToHtmlString(LineJoin)}';
-                    {context2d}.lineWidth = {LineWidth.ToInvariantString()};
-                    {context2d}.miterLimit = {MiterLimit.ToInvariantString()};
+                    {context2d}.lineWidth = {LineWidth};
+                    {context2d}.miterLimit = {MiterLimit};
                     """);
 
                 return null;
             }
             else if (this.Style != oldStyle)
             {
-                this.Style.Apply(jsContext2d);
+                this.Style.Apply((JSObjectRef)jsContext2d);
                 return this.Style;
             }
             else

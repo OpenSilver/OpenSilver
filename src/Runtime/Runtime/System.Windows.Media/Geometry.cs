@@ -516,11 +516,21 @@ public abstract class Geometry : DependencyObject
 
     private void RaiseFillRuleChanged() => Invalidated?.Invoke(this, GeometryInvalidatedEventsArgs.AffectsFillRuleArgs);
 
-    internal string ToPathData(IFormatProvider formatProvider)
+    internal StringStreamGeometryContext ToStringStreamContext(IFormatProvider formatProvider)
     {
-        using var context = new StringStreamGeometryContext(formatProvider);
-        SerializeData(context, Matrix.Identity);
-        return context.ToString();
+        var context = new StringStreamGeometryContext(formatProvider);
+
+        try
+        {
+            SerializeData(context, Matrix.Identity);
+        }
+        catch
+        {
+            ((IDisposable)context).Dispose();
+            throw;
+        }
+
+        return context;
     }
 
     internal abstract void SerializeData(CapacityStreamGeometryContext context, Matrix transform);

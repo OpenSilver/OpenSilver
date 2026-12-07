@@ -101,7 +101,7 @@ internal sealed class PasswordBoxView : TextViewBase
         if (INTERNAL_VisualTreeManager.IsElementInVisualTree(this) && OuterDiv.IsConnected)
         {
             Interop.ExecuteJavaScriptVoid(
-                $"osjs.setProp('{OuterDiv.Uid}','value',\"{INTERNAL_HtmlDomManager.EscapeStringForUseInJavaScript(text)}\")");
+                $"osjs.setProp('{OuterDiv.Uid}','value',\"{JS.Escape(text)}\")");
 
             InvalidateMeasure();
         }

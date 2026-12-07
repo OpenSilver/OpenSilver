@@ -11,16 +11,17 @@
 *  
 \*====================================================================================*/
 
+using CSHTML5.Internal;
+using OpenSilver.Buffers;
+using OpenSilver.Internal;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Dynamic;
 using System.Globalization;
-using System.Linq;
-using System.Text.Json;
-using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Text.Json;
 using System.Windows.Browser.Internal;
 using System.Windows.Threading;
-using CSHTML5.Internal;
 
 namespace System.Windows.Browser
 {
@@ -34,14 +35,10 @@ namespace System.Windows.Browser
 
         static ScriptObject()
         {
-            string getMemberCallback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallback.Create(GetMemberFromJS));
-            string setPropertyCallback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallback.Create(SetPropertyFromJS));
-            string invokeMethodCallback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallback.Create(InvokeMethodFromJS));
-            string addEventListenerCallback = OpenSilver.Interop.GetVariableStringForJS(
-                JavaScriptCallback.Create(AddEventListenerFromJS));
+            var getMemberCallback = JavaScriptCallback.Create(GetMemberFromJS);
+            var setPropertyCallback = JavaScriptCallback.Create(SetPropertyFromJS);
+            var invokeMethodCallback = JavaScriptCallback.Create(InvokeMethodFromJS);
+            var addEventListenerCallback = JavaScriptCallback.Create(AddEventListenerFromJS);
 
             OpenSilver.Interop.ExecuteJavaScriptVoid(
                 $"osjs.browserService.initialize({getMemberCallback}, {setPropertyCallback}, {invokeMethodCallback}, {addEventListenerCallback})");
@@ -147,11 +144,9 @@ namespace System.Windows.Browser
         {
             ValidateParameter(name);
 
-            string sJSObj = OpenSilver.Interop.GetVariableStringForJS(_jsObjectRef);
-
             JSParam result = JsonSerializer.Deserialize<JSParam>(
                 OpenSilver.Interop.ExecuteJavaScriptString(
-                    $"osjs.browserService.getProperty({sJSObj}, '{name}')"));
+                    $"osjs.browserService.getProperty({_jsObjectRef}, '{name}')"));
 
             return Unwrap(result);
         }
@@ -184,12 +179,20 @@ namespace System.Windows.Browser
         {
             ValidateParameter(name);
 
-            string sJSObj = OpenSilver.Interop.GetVariableStringForJS(_jsObjectRef);
-            string sParams = args is null ? string.Empty : string.Join(",", args.Select(a => ConvertToJavaScriptParam(a)));
+            int argsCount = args?.Length ?? 0;
+
+            var builder = new JSBufferBuilder(256);
+            var writer = new JSBufferWriter(ref builder);
+
+            writer.Write($"osjs.browserService.invoke({_jsObjectRef}, '{name}'");
+            for (int i = 0; i < argsCount; i++)
+            {
+                writer.Write($", {ConvertToJavaScriptParam(args[i])}");
+            }
+            writer.Write(")");
 
             JSParam result = JsonSerializer.Deserialize<JSParam>(
-                OpenSilver.Interop.ExecuteJavaScriptString(
-                    $"osjs.browserService.invoke({sJSObj}, '{name}', {sParams})"));
+                OpenSilver.Interop.ExecuteJavaScriptString(builder.ToStringAndDispose()));
 
             return Unwrap(result);
         }
@@ -210,12 +213,20 @@ namespace System.Windows.Browser
         /// </exception>
         public virtual object InvokeSelf(params object[] args)
         {
-            string sJSObj = OpenSilver.Interop.GetVariableStringForJS(_jsObjectRef);
-            string sParams = args is null ? string.Empty : string.Join(",", args.Select(a => ConvertToJavaScriptParam(a)));
+            int argsCount = args?.Length ?? 0;
+
+            var builder = new JSBufferBuilder(256);
+            var writer = new JSBufferWriter(ref builder);
+
+            writer.Write($"osjs.browserService.invokeSelf({_jsObjectRef}");
+            for (int i = 0; i < argsCount; i++)
+            {
+                writer.Write($", {ConvertToJavaScriptParam(args[i])}");
+            }
+            writer.Write(")");
 
             JSParam result = JsonSerializer.Deserialize<JSParam>(
-                OpenSilver.Interop.ExecuteJavaScriptString(
-                    $"osjs.browserService.invokeSelf({sJSObj}, {sParams})"));
+                OpenSilver.Interop.ExecuteJavaScriptString(builder.ToStringAndDispose()));
 
             return Unwrap(result);
         }
@@ -265,12 +276,9 @@ namespace System.Windows.Browser
         {
             ValidateParameter(name);
 
-            string sJSObj = OpenSilver.Interop.GetVariableStringForJS(_jsObjectRef);
-            string sValue = ConvertToJavaScriptParam(value);
-
             JSParam result = JsonSerializer.Deserialize<JSParam>(
                 OpenSilver.Interop.ExecuteJavaScriptString(
-                    $"osjs.browserService.setProperty({sJSObj}, '{name}', {sValue})"));
+                    $"osjs.browserService.setProperty({_jsObjectRef}, '{name}', {ConvertToJavaScriptParam(value)})"));
 
             Exception ex = UnwrapException(result);
             if (ex != null)
@@ -383,18 +391,16 @@ namespace System.Windows.Browser
             }
         }
 
-        internal static string ConvertToJavaScriptParam(object value)
+        internal static JSFormattable<object> ConvertToJavaScriptParam(object value)
         {
-            object o = value switch
+            return JS.Any(value switch
             {
                 ScriptObject so => so._jsObjectRef,
                 string or char or Guid => value.ToString(),
                 double or float or decimal or int or uint or short or ushort or long or ulong or byte or sbyte or Enum => Convert.ToDouble(value, CultureInfo.InvariantCulture),
                 bool or null => value,
                 object => OpenSilver.Interop.IsRunningInTheSimulator ? null : GetOrCreateManagedObject(value)._jsObjectRef,
-            };
-
-            return OpenSilver.Interop.GetVariableStringForJS(o);
+            });
         }
 
         private static ManagedObject GetOrCreateManagedObject(object obj)
@@ -414,7 +420,7 @@ namespace System.Windows.Browser
         private static ManagedObject CreateManagedObject(object obj)
         {
             string jsRef = OpenSilver.Interop.ExecuteJavaScriptString(
-                $"osjs.browserService.registerManagedObject({(obj is Delegate ? "true" : "false")})");
+                $"osjs.browserService.registerManagedObject({obj is Delegate})");
             var managedObject = new ManagedObject(new JSObjectRef(jsRef), obj);
             RegisterScriptObject(jsRef, managedObject);
             RegisterManagedObject(obj, managedObject);

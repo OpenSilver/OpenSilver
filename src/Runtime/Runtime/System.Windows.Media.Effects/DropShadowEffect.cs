@@ -13,7 +13,6 @@
 
 using System.Windows.Controls;
 using CSHTML5.Internal;
-using OpenSilver;
 using OpenSilver.Internal;
 
 namespace System.Windows.Media.Effects
@@ -157,20 +156,17 @@ namespace System.Windows.Media.Effects
         {
             if (renderTarget != null && INTERNAL_VisualTreeManager.IsElementInVisualTree(renderTarget))
             {
-                double x = Math.Round(Math.Cos(Direction * Math.PI / 180d) * ShadowDepth, 2);
-                double y = Math.Round(-(Math.Sin(Direction * Math.PI / 180d) * ShadowDepth), 2);
-                Color color = Color.FromRgb(Color.R, Color.G, Color.B);
+                double direction = Direction;
+                double shadowDepth = ShadowDepth;
+                Color color = Color;
+                color = Color.FromRgb(color.R, color.G, color.B);
 
-                string shadowString = $"{x.ToInvariantString()}px {y.ToInvariantString()}px {BlurRadius.ToInvariantString()}px {color.ToHtmlString(Opacity)}";
+                double x = Math.Round(Math.Cos(direction * Math.PI / 180d) * shadowDepth, 2);
+                double y = Math.Round(-(Math.Sin(direction * Math.PI / 180d) * shadowDepth), 2);
 
-                if (renderTarget is TextBlock)
-                {
-                    renderTarget.OuterDiv.SetCssStyleProperty(CssPropertyNames.TextShadow, shadowString);
-                }
-                else
-                {
-                    renderTarget.OuterDiv.SetCssStyleProperty(CssPropertyNames.BoxShadow, shadowString);
-                }
+                renderTarget.OuterDiv.SetCssStyleProperty(
+                    renderTarget is TextBlock ? CssPropertyNames.TextShadow : CssPropertyNames.BoxShadow,
+                    $"{x}px {y}px {BlurRadius}px {CSS.HexColor(color, Opacity)}");
             }
         }
 

@@ -53,7 +53,8 @@ namespace System.Windows.Shapes
                         Path path = (Path)d;
                         if (newValue is Geometry geometry)
                         {
-                            path.SetSvgAttribute("d", geometry.ToPathData(CultureInfo.InvariantCulture));
+                            using var context = geometry.ToStringStreamContext(CultureInfo.InvariantCulture);
+                            path.SetSvgAttribute("d", context.GetChars());
                             path.SetFillRuleAttribute(geometry.GetFillRule());
                         }
                         else
@@ -143,7 +144,8 @@ namespace System.Windows.Shapes
 
             if (Data is Geometry geometry)
             {
-                SetSvgAttribute("d", geometry.ToPathData(CultureInfo.InvariantCulture));
+                using var context = geometry.ToStringStreamContext(CultureInfo.InvariantCulture);
+                SetSvgAttribute("d", context.GetChars());
             }
             else
             {

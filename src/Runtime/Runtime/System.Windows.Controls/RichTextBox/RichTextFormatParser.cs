@@ -268,7 +268,7 @@ internal static class RichTextXamlParser
         bool isEmpty = true;
 
         xmlBlock.SetAttribute(nameof(Block.TextAlignment), paragraph.TextAlignment.ToString());
-        xmlBlock.SetAttribute(nameof(Block.LineHeight), paragraph.LineHeight.ToInvariantString());
+        xmlBlock.SetAttribute(nameof(Block.LineHeight), paragraph.LineHeight.ToString(CultureInfo.InvariantCulture));
 
         foreach (Inline inline in paragraph.Inlines)
         {
@@ -320,9 +320,9 @@ internal static class RichTextXamlParser
         var xmlRun = document.CreateElement(nameof(Run), document.DocumentElement.NamespaceURI);
 
         xmlRun.SetAttribute(nameof(Run.Text), run.Text);
-        xmlRun.SetAttribute(nameof(TextElement.CharacterSpacing), run.CharacterSpacing.ToInvariantString());
+        xmlRun.SetAttribute(nameof(TextElement.CharacterSpacing), run.CharacterSpacing.ToString(CultureInfo.InvariantCulture));
         xmlRun.SetAttribute(nameof(TextElement.FontFamily), run.FontFamily.Source);
-        xmlRun.SetAttribute(nameof(TextElement.FontSize), run.FontSize.ToInvariantString());
+        xmlRun.SetAttribute(nameof(TextElement.FontSize), run.FontSize.ToString(CultureInfo.InvariantCulture));
         xmlRun.SetAttribute(nameof(TextElement.FontStyle), run.FontStyle.ToString());
         xmlRun.SetAttribute(nameof(TextElement.FontWeight), run.FontWeight.ToString());
         xmlRun.SetAttribute(nameof(Inline.TextDecorations), TextDecorationCollection.ToString(run.TextDecorations));

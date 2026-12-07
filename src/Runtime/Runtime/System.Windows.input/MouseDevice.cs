@@ -550,8 +550,7 @@ public abstract class MouseDevice : InputDevice
     {
         int timestamp = Environment.TickCount;
 
-        int sign = OpenSilver.Interop.ExecuteJavaScriptDouble(
-            $"{OpenSilver.Interop.GetVariableStringForJS(parameters.UIEventArg)}.deltaY", false) > 0 ? -1 : 1;
+        int sign = OpenSilver.Interop.ExecuteJavaScriptDouble($"{parameters.UIEventArg}.deltaY", false) > 0 ? -1 : 1;
         int delta = sign * Mouse.MouseWheelDeltaForOneLine;
 
         var previewWheel = new MouseWheelEventArgs(this,
