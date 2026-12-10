@@ -39,6 +39,8 @@ internal sealed partial class NativeMethods : INativeMethods
 
     public void InvokePendingJS(byte[] bytes, int length) => InvokePendingJSImpl(bytes.AsSpan(0, length));
 
+    public string CreateObjectURL(Span<byte> bytes, string mimeType) => CreateObjectURLImpl(bytes, mimeType);
+
     public void WriteableBitmap_CreateFromBitmapSource(string data, Action<int, int, int> onSuccess, Action<string> onError)
         => WriteableBitmap_CreateFromBitmapSourceImpl(data, onSuccess, onError);
 
@@ -46,8 +48,6 @@ internal sealed partial class NativeMethods : INativeMethods
         => WriteableBitmap_RenderUIElementImpl(id, width, height, transform, onSuccess, onError);
 
     public void WriteableBitmap_FillBufferInt32(int[] buffer, int nativeBufferId) => WriteableBitMap_FillInt32BufferImpl(buffer, nativeBufferId);
-
-    public string WriteableBitmap_CreateURL(Span<byte> bytes) => WriteableBitmap_CreateURLImpl(bytes);
 
     public void WriteableImage_TransferBytes(string id, Span<byte> bytes, int width, int height) => WriteableImage_TransferBytesImpl(id, bytes, width, height);
 
@@ -61,8 +61,8 @@ internal sealed partial class NativeMethods : INativeMethods
     [JSImport("globalThis._openSilverRuntime.invokeJSVoid")]
     private static partial void InvokeJSVoidImpl(string javascript);
 
-    [JSImport("globalThis._openSilverRuntime.WBM.createURL")]
-    private static partial string WriteableBitmap_CreateURLImpl([JSMarshalAs<JSType.MemoryView>] Span<byte> bytes);
+    [JSImport("globalThis._openSilverRuntime.createObjectURL")]
+    private static partial string CreateObjectURLImpl([JSMarshalAs<JSType.MemoryView>] Span<byte> bytes, string mimeType);
 
     [JSImport("globalThis._openSilverRuntime.WBM.fillInt32Buffer")]
     private static partial void WriteableBitMap_FillInt32BufferImpl([JSMarshalAs<JSType.MemoryView>] Span<int> buffer, int nativeBufferId);

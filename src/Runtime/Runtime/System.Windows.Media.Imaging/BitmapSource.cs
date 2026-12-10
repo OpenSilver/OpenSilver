@@ -11,10 +11,9 @@
 *  
 \*====================================================================================*/
 
-using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.Threading.Tasks;
-using OpenSilver.Internal;
 
 namespace System.Windows.Media.Imaging;
 
@@ -23,10 +22,7 @@ namespace System.Windows.Media.Imaging;
 /// </summary>
 public abstract class BitmapSource : ImageSource
 {
-    private const string PngB64Prefix = "data:image/png;base64,";
-
-    private MemoryStream _streamSource;
-    private string _b64String;
+    private ObjectURL _objectURL;
 
     /// <summary>
     /// Sets the source of the <see cref="BitmapSource"/>.
@@ -36,8 +32,7 @@ public abstract class BitmapSource : ImageSource
     /// </param>
     public void SetSource(Stream streamSource)
     {
-        // early exit if both values are null
-        if (streamSource == _streamSource)
+        if (streamSource is null && _objectURL is null)
         {
             return;
         }
@@ -57,9 +52,8 @@ public abstract class BitmapSource : ImageSource
             stream.Seek(0, SeekOrigin.Begin);
         }
 
-        _streamSource?.Dispose();
-        _b64String = null;
-        _streamSource = stream;
+        _objectURL?.Dispose();
+        _objectURL = ObjectURL.Create(stream);
 
         RaiseChanged();
     }
@@ -67,29 +61,13 @@ public abstract class BitmapSource : ImageSource
     internal override ValueTask<string> GetDataStringAsync(UIElement parent)
     {
         string data = string.Empty;
-        if (_streamSource is not null)
+
+        if (_objectURL is ObjectURL objectURL)
         {
-            data = AsBase64String();
+            data = objectURL.GetURL();
         }
-#pragma warning disable CS0618 // Type or member is obsolete
-        else if (!string.IsNullOrEmpty(INTERNAL_DataURL))
-        {
-            data = INTERNAL_DataURL;
-        }
-#pragma warning restore CS0618 // Type or member is obsolete
 
         return new(data);
-    }
-
-    private string AsBase64String()
-    {
-        if (_b64String is null)
-        {
-            _b64String = PngB64Prefix + Convert.ToBase64String(_streamSource.GetBuffer(), 0, (int)_streamSource.Length);
-            _streamSource.Dispose();
-        }
-
-        return _b64String;
     }
 
     private static readonly DependencyPropertyKey PixelHeightPropertyKey =
@@ -132,38 +110,69 @@ public abstract class BitmapSource : ImageSource
         SetValueInternal(PixelHeightPropertyKey, pixelHeight);
     }
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [Obsolete(Obsoletions.ObsoleteMemberMessage + " Use BitmapSource.SetSource(Stream) instead.")]
-    public Stream INTERNAL_StreamSource
+    private sealed class ObjectURL : IDisposable
     {
-        get => _streamSource;
-        private set => SetSource(value);
-    }
+        private MemoryStream _stream;
+        private string _url;
+        private bool _disposed;
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [Obsolete(Obsoletions.ObsoleteMemberMessage + " Use the Base64Image class instead.")]
-    public string INTERNAL_DataURL { get; private set; }
+        public static ObjectURL Create(MemoryStream stream) => stream is null ? null : new ObjectURL(stream);
 
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [Obsolete(Obsoletions.ObsoleteMemberMessage)]
-    public string INTERNAL_StreamAsBase64String
-    {
-        get
+        private ObjectURL(MemoryStream stream)
         {
-            if (_streamSource is null)
-            {
-                return string.Empty;
-            }
+            Debug.Assert(stream is not null);
+            _stream = stream;
+        }
 
-            return AsBase64String().Substring(PngB64Prefix.Length);
+        ~ObjectURL() => Dispose(false);
+
+        public string GetURL()
+        {
+            lock (this)
+            {
+                if (_disposed)
+                {
+                    return string.Empty;
+                }
+
+                if (_url is null)
+                {
+                    _url = OpenSilver.Interop.CreateObjectURL(_stream.GetBuffer().AsSpan(0, (int)_stream.Length), "image/png");
+                    _stream = null;
+                }
+
+                return _url;
+            }
+        }
+
+        public void Dispose()
+        {
+            GC.SuppressFinalize(this);
+            Dispose(true);
+        }
+
+        private void Dispose(bool disposing)
+        {
+            lock (this)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                _stream = null;
+                (string url, _url) = (_url, null);
+                RevokeURL(url);
+            }
+        }
+
+        private static void RevokeURL(string url)
+        {
+            if (!string.IsNullOrEmpty(url))
+            {
+                OpenSilver.Interop.RevokeObjectURLAsync(url);
+            }
         }
     }
-
-    /// <summary>
-    /// Sets the source image for a BitmapSource by passing a "data URL".
-    /// </summary>
-    /// <param name="dataUrl">The image encoded in "data URL" format.</param>
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [Obsolete(Obsoletions.ObsoleteMemberMessage + " Use the Base64Image class instead.")]
-    public void SetSource(string dataUrl) => INTERNAL_DataURL = dataUrl;
 }

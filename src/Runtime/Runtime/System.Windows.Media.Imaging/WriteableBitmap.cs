@@ -226,7 +226,7 @@ namespace System.Windows.Media.Imaging
                     {
                         int pngLength = PngEncoder.Encode(_pixels, pixelWidth, pixelHeight, _isSilverlightCompatibilityMode, bytes);
 
-                        string url = _impl.CreateResource(bytes, 0, pngLength);
+                        string url = _impl.CreateResource(bytes.AsSpan(0, pngLength));
                         (urlToRevoke, _cachedUrl) = (_cachedUrl, url);
                         _isDirty = false;
                     }
@@ -261,7 +261,7 @@ namespace System.Windows.Media.Imaging
 
         private interface IWriteableBitmapImpl
         {
-            string CreateResource(byte[] bytes, int offset, int length);
+            string CreateResource(Span<byte> bytes);
 
             Task CreateFromBitmapSourceAsync(BitmapSource source);
 

@@ -21,8 +21,7 @@ namespace System.Windows.Media.Imaging
         private sealed class WriteableBitmapWasm : IWriteableBitmapImpl
         {
             private readonly WriteableBitmap _bitmap;
-
-            private TaskCompletionSource<object> _taskCompletion;
+            private TaskCompletionSource _tcs;
 
             public WriteableBitmapWasm(WriteableBitmap bitmap)
             {
@@ -30,22 +29,29 @@ namespace System.Windows.Media.Imaging
                 _bitmap = bitmap;
             }
 
-            public string CreateResource(byte[] bytes, int offset, int length)
+            public string CreateResource(Span<byte> bytes) => OpenSilver.Interop.CreateObjectURL(bytes, "image/png");
+
+            public async Task CreateFromBitmapSourceAsync(BitmapSource source)
             {
-                return OpenSilver.Interop.NativeMethods.WriteableBitmap_CreateURL(bytes.AsSpan(offset, length));
-            }
+                _tcs = new TaskCompletionSource();
 
-            public Task CreateFromBitmapSourceAsync(BitmapSource source)
-            {
-                _taskCompletion = new TaskCompletionSource<object>();
+                string result = await source.GetDataStringAsync(source.InheritanceContext as UIElement);
 
-                source.GetDataStringAsync(source.InheritanceContext as UIElement).AsTask().ContinueWith(t =>
-                {
-                    OpenSilver.Interop.JavaScriptRuntime.Flush();
-                    OpenSilver.Interop.NativeMethods.WriteableBitmap_CreateFromBitmapSource(t.Result, OnImageDataLoadSuccess, OnImageDataLoadError);
-                });
+                OpenSilver.Interop.JavaScriptRuntime.Flush();
+                OpenSilver.Interop.NativeMethods.WriteableBitmap_CreateFromBitmapSource(
+                    result,
+                    (nativeBufferId, width, height) =>
+                    {
+                        OnImageDataLoadSuccess(nativeBufferId, width, height);
+                        GC.KeepAlive(source);
+                    },
+                    (errorMessage) =>
+                    {
+                        OnImageDataLoadError(errorMessage);
+                        GC.KeepAlive(source);
+                    });
 
-                return _taskCompletion.Task;
+                await _tcs.Task;
             }
 
             public Task CreateFromUIElementAsync(UIElement element, Transform transform)
@@ -72,7 +78,7 @@ namespace System.Windows.Media.Imaging
             public Task RenderUIElementAsync(UIElement element, Transform transform, int width, int height)
                 => RenderUIElementAsync(element, transform, width, height, OnRenderDataSuccess, OnRenderDataError);
 
-            public Task WaitForCompletionAsync() => _taskCompletion?.Task ?? Task.CompletedTask;
+            public Task WaitForCompletionAsync() => _tcs?.Task ?? Task.CompletedTask;
 
             private Task RenderUIElementAsync(
                 UIElement element,
@@ -87,7 +93,7 @@ namespace System.Windows.Media.Imaging
                     return Task.CompletedTask;
                 }
 
-                _taskCompletion = new TaskCompletionSource<object>();
+                _tcs = new TaskCompletionSource();
 
                 OpenSilver.Interop.JavaScriptRuntime.Flush();
                 OpenSilver.Interop.NativeMethods.WriteableBitmap_RenderUIElement(
@@ -98,7 +104,7 @@ namespace System.Windows.Media.Imaging
                     onSucess,
                     onError);
 
-                return _taskCompletion.Task;
+                return _tcs.Task;
             }
 
             private void OnImageDataLoadSuccess(int nativeBufferId, int width, int height)
@@ -117,21 +123,21 @@ namespace System.Windows.Media.Imaging
                 FillBuffer(_bitmap, nativeBufferId);
                 _bitmap.SetNaturalSize(width, height);
 
-                _taskCompletion.SetResult(null);
+                _tcs.SetResult();
 
                 // Important: we must complete the task before invalidating the WriteableBitmap
                 _bitmap.Invalidate();
             }
 
-            private void OnImageDataLoadError(string errorMessage) => _taskCompletion.SetResult(null);
+            private void OnImageDataLoadError(string errorMessage) => _tcs.SetResult();
 
             private void OnRenderDataSuccess(int nativeBufferId, int width, int height)
             {
                 FillBuffer(_bitmap, nativeBufferId);
-                _taskCompletion.SetResult(null);
+                _tcs.SetResult();
             }
 
-            private void OnRenderDataError(string errorMessage) => _taskCompletion.SetResult(null);
+            private void OnRenderDataError(string errorMessage) => _tcs.SetResult();
 
             private static void FillBuffer(WriteableBitmap bitmap, int nativeBufferId)
             {

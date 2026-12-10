@@ -150,6 +150,11 @@ window._openSilverRuntime = (function () {
             const javaScriptToExecute = _textDecoder.decode(view);
             eval(javaScriptToExecute);
         },
+        createObjectURL: function (memoryView, mimeType) {
+            const view = memoryView._unsafe_create_view();
+            const blob = new Blob([view], { type: mimeType });
+            return URL.createObjectURL(blob);
+        },
         WBM: (function () {
             const _pixelBuffers = new Map();
             let _id = 0;
@@ -181,7 +186,10 @@ window._openSilverRuntime = (function () {
                             console.error(err);
                             onError(err.message);
                         }
-                    }
+                    };
+                    img.onerror = function () {
+                        onError('Failed to load image.')
+                    };
                 },
                 renderUIElement: function (id, width, height, userTransform, onSuccess, onError) {
                     const element = document.getElementById(id);
@@ -216,11 +224,6 @@ window._openSilverRuntime = (function () {
                     if (pixels) {
                         buffer.set(pixels, 0);
                     }
-                },
-                createURL: function (memoryView) {
-                    const view = memoryView._unsafe_create_view();
-                    const blob = new Blob([view], { type: 'image/png' });
-                    return URL.createObjectURL(blob);
                 },
             }
         })(),

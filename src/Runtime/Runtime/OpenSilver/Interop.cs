@@ -471,6 +471,13 @@ public static partial class Interop
 
     internal static string GetJavaScript(int id) => _javascriptCallsStore.Get(id);
 
+    internal static string CreateObjectURL(Span<byte> bytes, string mimeType)
+    {
+        return IsRunningInTheSimulator ?
+            ExecuteJavaScriptString($"osjs.createObjectURL('{Convert.ToBase64String(bytes)}','{mimeType}')", false) :
+            NativeMethods.CreateObjectURL(bytes, mimeType);
+    }
+
     internal static void RevokeObjectURLAsync(string url)
     {
         Debug.Assert(!string.IsNullOrEmpty(url));
@@ -535,7 +542,7 @@ public static partial class Interop
 
         public void InvokePendingJS(byte[] bytes, int length) => throw new NotImplementedException();
 
-        public string WriteableBitmap_CreateURL(Span<byte> bytes) => throw new NotImplementedException();
+        public string CreateObjectURL(Span<byte> bytes, string mimeType) => throw new NotImplementedException();
 
         public void WriteableBitmap_FillBufferInt32(int[] buffer, int nativeBufferId) => throw new NotImplementedException();
 

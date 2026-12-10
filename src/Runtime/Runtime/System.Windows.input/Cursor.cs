@@ -147,7 +147,7 @@ public sealed class Cursor : IDisposable
     public override string ToString()
     {
         // Get the string representation fo the cursor type enumeration.
-        return Enum.GetName(typeof(CursorType), _cursorType);
+        return Enum.GetName(_cursorType);
     }
 
     internal string ToHtmlString()
@@ -168,7 +168,11 @@ public sealed class Cursor : IDisposable
         {
             Debug.Assert(stream is not null);
 
-            string url = OpenSilver.Interop.ExecuteJavaScriptString($"osjs.cursors.create('{ReadFile(stream)}')");
+            using MemoryStream ms = new();
+            stream.CopyTo(ms);
+
+            string url = OpenSilver.Interop.CreateObjectURL(ms.GetBuffer().AsSpan(0, (int)ms.Length), "image/x-icon");
+
             return new CursorHandle(url);
         }
 
@@ -188,15 +192,6 @@ public sealed class Cursor : IDisposable
                 (string url, _url) = (_url, null);
                 OpenSilver.Interop.RevokeObjectURLAsync(url);
             }
-        }
-
-        private static string ReadFile(Stream stream)
-        {
-            Debug.Assert(stream is not null);
-
-            using MemoryStream memoryStream = new();
-            stream.CopyTo(memoryStream);
-            return Convert.ToBase64String(memoryStream.GetBuffer(), 0, (int)memoryStream.Length);
         }
     }
 }

@@ -1042,6 +1042,18 @@ Object.defineProperty(window, 'osjs', {
             getRefCount: function () {
                 return _jsObjRef.size;
             },
+            createObjectURL: function (base64, mimeType) {
+                const binary = atob(base64);
+                const length = binary.length;
+                const bytes = new Uint8Array(length);
+
+                for (let i = 0; i < length; i++) {
+                    bytes[i] = binary.charCodeAt(i);
+                }
+
+                const blob = new Blob([bytes], { type: mimeType });
+                return URL.createObjectURL(blob);
+            },
             revokeURL: function (url) {
                 URL.revokeObjectURL(url);
             },
@@ -3513,20 +3525,6 @@ Object.defineProperty(window, 'osjs', {
                     },
                 }
             })()),
-            cursors: Object.freeze({
-                create: function (payload) {
-                    const binary = atob(payload);
-                    const length = binary.length;
-                    const bytes = new Uint8Array(length);
-
-                    for (let i = 0; i < length; i++) {
-                        bytes[i] = binary.charCodeAt(i);
-                    }
-
-                    const blob = new Blob([bytes], { type: 'image/x-icon' });
-                    return URL.createObjectURL(blob);
-                },
-            }),
             visualBrush: Object.freeze((function () {
                 return {
                     createRenderArea: function (id, parentId) {
@@ -3573,22 +3571,6 @@ Object.defineProperty(window, 'osjs', {
                         }
                     },
                 }
-            })()),
-            WBM: Object.freeze((function () {
-                return {
-                    createURL: function (base64) {
-                        const binary = atob(base64);
-                        const length = binary.length;
-                        const bytes = new Uint8Array(length);
-
-                        for (let i = 0; i < length; i++) {
-                            bytes[i] = binary.charCodeAt(i);
-                        }
-
-                        const blob = new Blob([bytes], { type: 'image/png' });
-                        return URL.createObjectURL(blob);
-                    }
-                };
             })()),
         };
     })()),
