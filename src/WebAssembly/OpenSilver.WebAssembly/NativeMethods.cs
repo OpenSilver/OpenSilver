@@ -37,7 +37,7 @@ internal sealed partial class NativeMethods : INativeMethods
         return null;
     }
 
-    public void InvokePendingJS(byte[] bytes, int length) => InvokePendingJSImpl(bytes.AsSpan(0, length));
+    public void InvokePendingJS(Span<byte> bytes) => InvokePendingJSImpl(bytes);
 
     public string CreateObjectURL(Span<byte> bytes, string mimeType) => CreateObjectURLImpl(bytes, mimeType);
 

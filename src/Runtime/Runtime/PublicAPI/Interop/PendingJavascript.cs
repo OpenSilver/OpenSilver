@@ -12,10 +12,8 @@
 \*====================================================================================*/
 
 using System;
-using System.Buffers;
 using System.Diagnostics;
-using System.Reflection;
-using System.Text;
+using System.Runtime.InteropServices;
 using System.Threading;
 using DotNetForHtml5;
 using OpenSilver.Buffers;
@@ -38,8 +36,6 @@ namespace CSHTML5.Internal
         private readonly INativeMethods _nativeMethods;
         private readonly CharArrayBuilder _charArrayBuilder;
 
-        private byte[] _buffer = [];
-
         public PendingJavascript(INativeMethods nativeMethods, CharArrayBuilder buffer)
         {
             ArgumentNullException.ThrowIfNull(nativeMethods);
@@ -55,18 +51,9 @@ namespace CSHTML5.Internal
 
         public void Flush()
         {
-            int minLength = Encoding.Unicode.GetMaxByteCount(_charArrayBuilder.Length);
-
-            if (_buffer.Length < minLength)
-            {
-                ArrayPool<byte>.Shared.Return(_buffer);
-                _buffer = ArrayPool<byte>.Shared.Rent(minLength);
-            }
-
-            int bytesLength = Encoding.Unicode.GetBytes(_charArrayBuilder.Buffer, 0, _charArrayBuilder.Length, _buffer, 0);
+            Span<char> text = _charArrayBuilder.Buffer.AsSpan(0, _charArrayBuilder.Length);
             _charArrayBuilder.Reset();
-
-            _nativeMethods.InvokePendingJS(_buffer, bytesLength);
+            _nativeMethods.InvokePendingJS(MemoryMarshal.AsBytes(text));
         }
 
         public object ExecuteJavaScript(string javascript, int referenceId, bool wantsResult)

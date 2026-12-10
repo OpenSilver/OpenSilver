@@ -28,7 +28,7 @@ public interface IJavaScriptExecutionHandler
 [EditorBrowsable(EditorBrowsableState.Never)]
 public interface INativeMethods : IJavaScriptExecutionHandler
 {
-    void InvokePendingJS(byte[] bytes, int length);
+    void InvokePendingJS(Span<byte> bytes);
     object InvokeJS(string javascript, int referenceId, bool wantsResult);
     string CreateObjectURL(Span<byte> bytes, string mimeType);
 

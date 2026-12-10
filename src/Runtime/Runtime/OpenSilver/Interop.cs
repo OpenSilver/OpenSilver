@@ -540,7 +540,7 @@ public static partial class Interop
 
         public object InvokeJS(string javascript, int referenceId, bool wantsResult) => throw new NotImplementedException();
 
-        public void InvokePendingJS(byte[] bytes, int length) => throw new NotImplementedException();
+        public void InvokePendingJS(Span<byte> bytes) => throw new NotImplementedException();
 
         public string CreateObjectURL(Span<byte> bytes, string mimeType) => throw new NotImplementedException();
 

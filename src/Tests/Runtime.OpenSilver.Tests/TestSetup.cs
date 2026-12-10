@@ -12,10 +12,8 @@
 *  
 \*====================================================================================*/
 
-using CSHTML5.Internal;
 using DotNetForHtml5;
 using DotNetForHtml5.Core;
-using Moq;
 using OpenSilver;
 using System;
 using System.Runtime.CompilerServices;
@@ -38,20 +36,7 @@ namespace Runtime.OpenSilver.Tests
         public static void AssemblyInitialize()
         {
             Features.Interop.UseNewLineSeparator = true;
-
-            var javaScriptExecutionHandlerMock = new Mock<INativeMethods>();
-            javaScriptExecutionHandlerMock
-                .Setup(x => x.ExecuteJavaScriptWithResult(It.IsAny<string>()))
-                .Returns<string>(ExecuteJsMock);
-            javaScriptExecutionHandlerMock
-                .Setup(x => x.InvokeJS(It.IsAny<string>(), It.IsAny<int>(), It.IsAny<bool>()))
-                .Returns<string, int, bool>((js, refId, wantsResult) => ExecuteJsMock(js));
-            javaScriptExecutionHandlerMock
-                .Setup(x => x.InvokePendingJS(It.IsAny<byte[]>(), It.IsAny<int>()))
-                .Callback<byte[], int>((bytes, length) => ExecuteJsMock(Encoding.Unicode.GetString(bytes, 0, length)));
-
-            var javaScriptExecutionHandler2 = javaScriptExecutionHandlerMock.Object;
-            INTERNAL_Simulator.JavaScriptExecutionHandler = javaScriptExecutionHandler2;
+            INTERNAL_Simulator.JavaScriptExecutionHandler = new NativeMethodsMock();
 
             // Instantiating Application because it sets itself as Application.Current
             _ = new App
@@ -122,8 +107,19 @@ namespace Runtime.OpenSilver.Tests
             }
         }
 
-        private sealed class App : Application
+        private sealed class App : Application { }
+
+        private sealed class NativeMethodsMock : INativeMethods
         {
+            public void ExecuteJavaScript(string javaScriptToExecute) { }
+            public object ExecuteJavaScriptWithResult(string javaScriptToExecute) => ExecuteJsMock(javaScriptToExecute);
+            public object InvokeJS(string javascript, int referenceId, bool wantsResult) => ExecuteJsMock(javascript);
+            public void InvokePendingJS(Span<byte> bytes) => ExecuteJsMock(Encoding.Unicode.GetString(bytes));
+            public string CreateObjectURL(Span<byte> bytes, string mimeType) => null;
+            public void WriteableBitmap_FillBufferInt32(int[] buffer, int nativeBufferId) { }
+            public void WriteableBitmap_CreateFromBitmapSource(string data, Action<int, int, int> onSuccess, Action<string> onError) { }
+            public void WriteableBitmap_RenderUIElement(string id, int width, int height, string transform, Action<int, int, int> onSuccess, Action<string> onError) { }
+            public void WriteableImage_TransferBytes(string id, Span<byte> bytes, int width, int height) { }
         }
     }
 }
