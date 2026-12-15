@@ -1636,9 +1636,9 @@ Object.defineProperty(window, 'osjs', {
                 const svgElement = document.getElementById(id);
                 if (svgElement && svgElement instanceof SVGElement) {
                     const bbox = svgElement.getBBox();
-                    return JSON.stringify({ X: bbox.x, Y: bbox.y, Width: bbox.width, Height: bbox.height, });
+                    return `${bbox.x} ${bbox.y} ${bbox.width} ${bbox.height}`;
                 }
-                return '{}';
+                return '0 0 0 0';
             },
             setCSS: function (id, propertyName, value, priority) {
                 const element = document.getElementById(id);

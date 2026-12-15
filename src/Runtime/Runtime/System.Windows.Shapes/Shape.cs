@@ -18,7 +18,6 @@ using OpenSilver.Internal;
 using OpenSilver.Internal.Media;
 using System.Diagnostics;
 using System.Globalization;
-using System.Text.Json;
 using System.Windows.Media;
 
 namespace System.Windows.Shapes
@@ -905,9 +904,7 @@ namespace System.Windows.Shapes
         {
             if (svgElement.IsConnected)
             {
-                SVGRect bbox = JsonSerializer.Deserialize<SVGRect>(
-                    OpenSilver.Interop.ExecuteJavaScriptString($"osjs.getBBox('{svgElement.Uid}')"));
-                return new Rect(bbox.X, bbox.Y, bbox.Width, bbox.Height);
+                return Rect.Parse(OpenSilver.Interop.ExecuteJavaScriptString($"osjs.getBBox('{svgElement.Uid}')"));
             }
 
             return new Rect();
@@ -932,13 +929,5 @@ namespace System.Windows.Shapes
         private ISvgBrush _strokeBrush;
         private WeakEventToken _weakFillChangedEventToken;
         private WeakEventToken _weakStrokeChangedEventToken;
-
-        private struct SVGRect
-        {
-            public double X { get; set; }
-            public double Y { get; set; }
-            public double Width { get; set; }
-            public double Height { get; set; }
-        }
     }
 }
