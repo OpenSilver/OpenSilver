@@ -4887,7 +4887,7 @@
                                                       Opacity="0.3"
                                                       ShadowDepth="4"/>
                         </controls:Border.Effect>
-                    <controls:Grid>
+                        <controls:Grid>
                             <controls:Grid.RowDefinitions>
                                 <controls:RowDefinition Height="Auto" />
                                 <controls:RowDefinition Height="Auto" />
@@ -4941,7 +4941,7 @@
                                                          Style="{markup:StaticResource WindowChromeButtonStyle}">
                                             <controls:Button.Content>
                                                 <shapes:Path Data="M 0,0 L 8,8 M 0,8 L 8,0"
-                                                             Stroke="{x:Static media:Brushes.Transparent}"
+                                                             Stroke="{x:Static media:Brushes.White}"
                                                              StrokeThickness="1"
                                                              Width="10"
                                                              Height="10"
