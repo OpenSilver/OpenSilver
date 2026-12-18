@@ -1729,7 +1729,9 @@ namespace System.Windows
 
         private static void OnIsMouseCaptureWithinChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
         {
-            ((UIElement)d).RaiseIsMouseCaptureWithinChanged(e);
+            var uie = (UIElement)d;
+            uie.WriteFlag(CoreFlags.IsMouseCaptureWithinCache, (bool)e.NewValue);
+            uie.RaiseIsMouseCaptureWithinChanged(e);
         }
 
         private void RaiseIsMouseCaptureWithinChanged(DependencyPropertyChangedEventArgs args)
