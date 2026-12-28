@@ -2086,9 +2086,20 @@ Object.defineProperty(window, 'osjs', {
                 measureNative: function (id) {
                     const view = document.getElementById(id);
                     if (view) {
+                        // The bounds include the transforms of the element and its ancestors (e.g. an animation in
+                        // progress), which must not affect the layout. The computed size does not, but it is not
+                        // always the size of the box ('offsetWidth/Height' tell when it is), and it is less precise:
+                        // it is snapped to 1/64 px, the precision of the layout in browsers, or text could wrap.
+                        const getLayoutLength = function (boundsLength, computedLength, offsetLength) {
+                            const length = Math.round(parseFloat(computedLength) * 64) / 64;
+                            const isTransformed = Math.abs(length - offsetLength) < 1 && Math.abs(length - boundsLength) > 0.1;
+                            return Math.round((isTransformed ? length : boundsLength) * 1000) / 1000;
+                        };
+
                         const bounds = view.getBoundingClientRect();
-                        const width = Math.round(bounds.width * 1000) / 1000;
-                        const height = Math.round(bounds.height * 1000) / 1000;
+                        const style = window.getComputedStyle(view);
+                        const width = getLayoutLength(bounds.width, style.width, view.offsetWidth);
+                        const height = getLayoutLength(bounds.height, style.height, view.offsetHeight);
                         return `${width},${height}`;
                     }
                     return '0,0';
